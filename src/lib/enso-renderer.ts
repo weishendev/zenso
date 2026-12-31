@@ -558,9 +558,8 @@ export function createRing(
     const desk = scene.w > 580;
     const slim = desk ? 0.85 : 1; // desktop: ribbon 15% thinner
     const grow = desk ? 1.1 : 1; // desktop: digits 10% larger
-    // Lanes each side of the band: fewer on desktop → larger, sparser digits;
-    // more on small screens → finer, denser weave.
-    const k = desk ? 5 : 7;
+    // Lanes each side of the band: 7 on desktop → 15 rows, 5 on phones → 11 rows.
+    const k = desk ? 7 : 5;
     const side = smooth((S - 0.73) / 0.27);
     for (let j = 0; j <= n; j++) {
       const a = frames[j],
