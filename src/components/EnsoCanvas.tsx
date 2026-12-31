@@ -18,7 +18,7 @@ export default function EnsoCanvas() {
   const button = useRef<HTMLButtonElement>(null);
   const base = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
-  const angle = useRef(90);
+  const angle = useRef(0);
   const engine = useRef<ReturnType<typeof createRing> | null>(null);
 
   useEffect(() => {

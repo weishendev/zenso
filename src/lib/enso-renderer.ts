@@ -4,6 +4,12 @@ const presets = {
   1: { tempo: 75, ripple: 175, scale: 100, shift: 100, density: 100, spread: 100 },
   2: { tempo: 25, ripple: 0, scale: 75, shift: 175, density: 135, spread: 0 },
 };
+// Screen tuning: desktops get larger, sparser digits; small screens finer, denser ones.
+type Preset = (typeof presets)[Variant];
+const profiles: Record<"wide" | "narrow", Partial<Record<Variant, Partial<Preset>>>> = {
+  wide: { 1: { scale: 108, density: 86 } },
+  narrow: { 1: { scale: 92, density: 118 } },
+};
 type RunPoint = {
   x: number;
   y: number;
@@ -129,7 +135,7 @@ export function createRing(
   const ctx = canvas.getContext("2d")!;
   const g = stream.getContext("2d")!;
   const weave = variant === 2;
-  const options = presets[variant];
+  let options = presets[variant];
   const reduced = matchMedia("(prefers-reduced-motion:reduce)");
   const { paths, n, frames } = makeBand();
   const isNight = () => document.documentElement.dataset.theme === "night";
@@ -272,6 +278,10 @@ export function createRing(
       h = stage.clientHeight,
       dpr = min(3, max(2.25, window.devicePixelRatio || 1));
     if (!w || !h) return;
+    options = {
+      ...presets[variant],
+      ...profiles[w <= 580 ? "narrow" : "wide"][variant],
+    };
     const dw = Math.round(dpr * w),
       dh = Math.round(dpr * h);
     if (stream.width !== dw || stream.height !== dh) {
@@ -545,21 +555,12 @@ export function createRing(
     const { s, ox, oy, C, S } = scene;
     const rows = [],
       center = [];
-    const originalWidth = scene.w * (scene.w <= 580 ? 0.93 : 0.55);
     const desk = scene.w > 580;
-    const slim = desk ? 0.85 : 1; // desktop: ribbon 15% thinner (one lane fewer)
+    const slim = desk ? 0.85 : 1; // desktop: ribbon 15% thinner
     const grow = desk ? 1.1 : 1; // desktop: digits 10% larger
-    const k = max(
-      2,
-      min(
-        12,
-        Math.round(
-          ((((originalWidth * 0.355 * 0.17) / ((7.4 * options.scale) / 100)) * options.density) /
-            100) *
-            slim,
-        ),
-      ),
-    );
+    // Lanes each side of the band: fewer on desktop → larger, sparser digits;
+    // more on small screens → finer, denser weave.
+    const k = desk ? 5 : 7;
     const side = smooth((S - 0.73) / 0.27);
     for (let j = 0; j <= n; j++) {
       const a = frames[j],
