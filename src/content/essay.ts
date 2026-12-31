@@ -10,7 +10,7 @@ export const essay = {
   body: [
     {
       type: "p",
-      text: "Almost everything the world knows how to do, it does without writing down. A nurse decides which of four patients is actually deteriorating. A dispatcher reroutes a truck around a road that closed an hour ago. A claims adjuster notices the one detail that makes a file honest. The work gets done, the outcome is settled, and the record it leaves — if any — is a line in a system that was never built to teach anyone anything.",
+      text: "Almost everything the world knows how to do, it does without writing down. A dispatcher reroutes a truck around a road that closed an hour ago. A warehouse lead spots a mislabelled pallet before it ships. A buyer notices the one line on an invoice that does not add up. The work gets done, the outcome is settled, and the record it leaves — if any — is a line in a system that was never built to teach anyone anything.",
     },
     {
       type: "p",
@@ -53,7 +53,7 @@ export const essay = {
     { type: "h2", text: "A market for experience" },
     {
       type: "p",
-      text: "Supply is everywhere and nowhere. Every hospital group, insurer, logistics firm, utility and support centre produces records of real judgment every day, and almost none of them is in the business of selling data. They are in the business of running the work. Demand is the opposite shape: a small number of labs and enterprise teams who need supply that is varied, lawful and graded.",
+      text: "Supply is everywhere and nowhere. Every logistics operator, manufacturer, retailer and field-service company produces records of real judgment every day, and almost none of them is in the business of selling data. They are in the business of running the work. Demand is the opposite shape: a small number of labs and enterprise teams who need supply that is varied, lawful and graded.",
     },
     {
       type: "p",
