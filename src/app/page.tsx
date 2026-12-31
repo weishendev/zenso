@@ -1,69 +1,79 @@
-import Image from "next/image";
+import ContactLink from "@/components/ContactLink";
+import ReadingProgress from "@/components/ReadingProgress";
+import RopeCanvas from "@/components/RopeCanvas";
+import RopeMark from "@/components/RopeMark";
+import ScrollFade from "@/components/ScrollFade";
+import SiteHeader from "@/components/SiteHeader";
+import { email, essay } from "@/content/essay";
+import { SITE } from "@/lib/sun";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <>
+      <ReadingProgress targetId="essay" />
+      <main>
+        <div className="flex min-h-svh flex-col justify-between overflow-x-clip py-5 text-meta sm:py-7">
+          <SiteHeader />
+
+          <ScrollFade className="flex grow items-center justify-center py-6">
+            <RopeCanvas className="aspect-[1.32] w-full max-w-[clamp(33rem,44vw,42rem)] cursor-grab touch-pan-y select-none active:cursor-grabbing" />
+          </ScrollFade>
+
+          <div className="hero-enter flex items-end justify-between gap-4 px-gutter text-lede">
+            <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-initial">
+              <span className="flex items-center gap-2 font-serif text-[1.05em] leading-none">
+                <RopeMark className="h-4 w-4 text-rope" />
+                Zenso
+              </span>
+              <p className="max-w-[30ch] text-muted sm:max-w-none">
+                Quiet tools for people who think for a living.
+              </p>
+            </div>
+            <nav aria-label="Contact" className="-mb-3 flex items-center">
+              <ContactLink email={email} />
+            </nav>
+          </div>
+        </div>
+
+        <article
+          id="essay"
+          className="prose-essay mx-auto max-w-prose scroll-mt-0 px-gutter pt-24 pb-24 font-sans text-prose font-normal outline-none md:pt-36"
+        >
+          <h1 className="mb-5 font-serif text-title font-normal text-balance">{essay.title}</h1>
+          <p className="mb-14 text-byline text-muted">
+            <time dateTime={essay.date}>{essay.dateLabel}</time> · {essay.byline}
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+          {essay.body.map((block, i) =>
+            block.type === "h2" ? (
+              <h2 key={i}>{block.text}</h2>
+            ) : (
+              <p key={i}>{block.text}</p>
+            ),
+          )}
+          <div className="mt-13">
+            <a className="roles-toggle font-serif text-heading no-underline" href={essay.cta.href}>
+              {essay.cta.label} <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </article>
       </main>
-    </div>
+
+      <footer className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-gutter py-7 text-micro text-muted">
+        <div className="flex flex-col gap-0.5">
+          <span>Singapore</span>
+          <span>{SITE.coords}</span>
+        </div>
+        <RopeMark className="h-5 w-5 text-rope" />
+        <div className="flex flex-col items-end gap-0.5 text-right">
+          <a
+            href={`mailto:${email}`}
+            className="transition-colors duration-150 hover:text-accent motion-reduce:transition-none"
+          >
+            {email}
+          </a>
+          <span>© 2026 Zenso</span>
+        </div>
+      </footer>
+    </>
   );
 }

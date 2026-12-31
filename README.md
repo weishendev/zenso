@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Zenso
 
-## Getting Started
+One-page site for Zenso — editorial layout, ASCII knot hero, day/night theme that follows the sun in Singapore.
 
-First, run the development server:
+Stack: Next.js 16 (App Router, RSC) · Tailwind v4 (`@theme` tokens) · self-hosted `next/font` (Instrument Serif + Geist) · no animation library · static export (`out/`).
+
+## Commands
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm dev        # http://localhost:3000
+pnpm build      # static export → ./out
+pnpm lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Layout
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| File | What it is |
+|---|---|
+| `src/content/essay.ts` | All copy: title, byline, essay blocks, CTA, email |
+| `src/app/page.tsx` | Hero (header / canvas / lede) + essay + footer, server-rendered |
+| `src/app/globals.css` | Design tokens (colors, `clamp()` type scale, gutter), day/night overrides, prose styles |
+| `src/lib/sun.ts` | Solar-elevation math for Singapore + theme resolution (`theme:sunState`) |
+| `src/lib/theme-script.ts` | Inline `<head>` script so `data-theme` is set before first paint |
+| `src/components/SiteHeader.tsx` | Singapore clock + Day/Night switch |
+| `src/components/RopeCanvas.tsx` | ASCII knot (trefoil rope, 7 strands + dust + orbit rings): z-buffered glyph grid, slow auto-rotation, drag with inertia, pause offscreen, single still frame on `prefers-reduced-motion` |
+| `src/components/ReadingProgress.tsx` | 1px accent progress bar for the essay |
+| `src/components/ScrollFade.tsx` | Hero fades out as you scroll |
+| `src/components/ContactLink.tsx` | `Contact` mailto + copy-email button ("Copied") |
+| `src/app/opengraph-image.tsx` | OG image via `next/og` (generated at build) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Notes
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Canvas colours are read from CSS variables (`--color-rope`, `--color-rope-glow`), so the theme lives in CSS only.
+- A manual Day/Night choice is stored as `theme:sunState` and lapses when the computed sun state changes.
+- `email` in `src/content/essay.ts` is a placeholder — swap it when the domain is live.
+- `NEXT_PUBLIC_SITE_URL` overrides the default `https://zensowebsite.pages.dev` used for canonical/sitemap.

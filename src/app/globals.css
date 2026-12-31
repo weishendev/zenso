@@ -1,26 +1,130 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-instrument), Georgia, "Times New Roman", serif;
+
+  --color-paper: #faf9f5;
+  --color-ink: #14161a;
+  --color-muted: #63666d;
+  --color-line: #e6e4dc;
+  --color-accent: #224e8d;
+  --color-rope: #2a578c;
+  --color-rope-soft: #86a8cb;
+  --color-rope-glow: #9cc4f2;
+
+  --text-micro: clamp(0.6875rem, 0.65rem + 0.12vw, 0.75rem);
+  --text-micro--line-height: 1.4;
+  --text-meta: clamp(0.8125rem, 0.75rem + 0.15vw, 0.875rem);
+  --text-meta--line-height: 1.4;
+  --text-lede: clamp(0.9375rem, 0.875rem + 0.15vw, 1rem);
+  --text-lede--line-height: 1.4;
+  --text-prose: clamp(1rem, 0.92rem + 0.2vw, 1.0625rem);
+  --text-prose--line-height: 1.65;
+  --text-byline: clamp(0.8125rem, 0.75rem + 0.15vw, 0.875rem);
+  --text-byline--line-height: 1.6;
+  --text-title: clamp(1.5rem, 1.3rem + 0.7vw, 1.85rem);
+  --text-title--line-height: 1.2;
+  --text-heading: clamp(1.1875rem, 1.05rem + 0.4vw, 1.375rem);
+  --text-heading--line-height: 1.25;
+  --spacing-gutter: clamp(1.25rem, 3vw, 2rem);
+  --ease-out-cubic: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --color-paper: #0f1117;
+  --color-ink: #e8e6df;
+  --color-muted: #9399a3;
+  --color-line: #232833;
+  --color-accent: #7fb0ea;
+  --color-rope: #6fa2d8;
+  --color-rope-soft: #3d5c80;
+  --color-rope-glow: #7fb3ff;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  transition:
+    background-color 200ms cubic-bezier(0, 0, 0.2, 1),
+    color 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+::selection {
+  background-color: var(--color-accent);
+  color: var(--color-paper);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.hero-enter {
+  animation: hero-enter 600ms cubic-bezier(0, 0, 0.2, 1) both;
+}
+
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-enter {
+    animation: none;
+  }
+}
+
+.prose-essay h2 {
+  margin-top: 2.4em;
+  margin-bottom: 0.7em;
+  font-family: var(--font-serif);
+  font-size: var(--text-heading);
+  line-height: 1.25;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.prose-essay p {
+  margin-bottom: 1.1em;
+}
+
+.prose-essay p:last-child {
+  margin-bottom: 0;
+}
+
+.prose-essay a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--color-rope-soft);
+  transition: color 150ms ease-out;
+}
+
+.prose-essay a:hover {
+  color: var(--color-accent);
 }
