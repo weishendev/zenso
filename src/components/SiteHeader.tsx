@@ -16,10 +16,20 @@ const themeSnapshot = (): Theme =>
   document.documentElement.dataset.theme === "night" ? "night" : "day";
 const themeServerSnapshot = (): Theme => "day";
 
+function syncFavicon(theme: Theme) {
+  const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (!link) return;
+  const day = link.dataset.day ?? (link.dataset.day = link.getAttribute("href") ?? "");
+  if (!day) return;
+  const night = day.split("?")[0].replace(/icon\.svg$/, "icon-night.svg");
+  link.setAttribute("href", theme === "night" ? night : day);
+}
+
 function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", theme === "night" ? "#0f1117" : "#ffffff");
+  syncFavicon(theme);
 }
 
 const clockFormat = new Intl.DateTimeFormat("en-US", {
@@ -45,6 +55,7 @@ export default function SiteHeader() {
 
   // Follow the sun: re-check every 30s, so the site changes at dawn/dusk on its own.
   useEffect(() => {
+    syncFavicon(themeSnapshot());
     const check = () => {
       const next = resolveTheme(Date.now());
       if (document.documentElement.dataset.theme !== next) applyTheme(next);
