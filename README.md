@@ -22,7 +22,7 @@ pnpm lint
 | `src/lib/sun.ts` | Solar-elevation math for Singapore + theme resolution (`theme:sunState`) |
 | `src/lib/theme-script.ts` | Inline `<head>` script so `data-theme` is set before first paint |
 | `src/components/SiteHeader.tsx` | Singapore clock + Day/Night switch |
-| `src/components/InfinityCanvas.tsx` | 3D infinity loop in one ASCII stroke: sampled lemniscate → projected → per-segment DDA into a z-buffered character grid (box-drawing glyphs by tangent), slow 3D sway, drag to turn (yaw/roll, eases back), pause offscreen, single still frame on `prefers-reduced-motion` |
+| `src/components/InfinityCanvas.tsx` | ASCII infinity loop as a shaded ribbon: a band swept around a lemniscate (calligraphic width, in-plane), lit from the upper left, each surface sample mapped to an engraving ramp (`. : - = + * x # % @`) by ink coverage; z-buffered glyph grid, drifting light sheen, drag to turn (yaw/roll, eases back), pauses offscreen, one still frame on `prefers-reduced-motion` |
 | `src/components/ReadingProgress.tsx` | 1px accent progress bar for the essay |
 | `src/components/ScrollFade.tsx` | Hero fades out as you scroll |
 | `src/components/ContactLink.tsx` | `Contact` mailto + copy-email button ("Copied") |

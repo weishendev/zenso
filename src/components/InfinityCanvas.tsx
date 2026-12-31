@@ -3,20 +3,32 @@
 import { useEffect, useRef } from "react";
 
 /**
- * A single-stroke 3D infinity loop (lemniscate) drawn into a character grid.
+ * A shaded ASCII ribbon folded into a 3D infinity loop.
  *
- * - one strand: sample the curve, project it, then walk every segment cell by
- *   cell (DDA) so the line is continuous; a per-cell depth buffer resolves the
- *   crossing (nearer pass wins) and picks the direction glyph (`- | / \`)
- * - wide by construction: sits in a 2:1 box at ~50vw
- * - gentle 3D sway when idle, drag to turn (yaw + roll) and it eases back
+ * - the centreline is a lemniscate; a band is swept around it with a
+ *   calligraphic width (thick–thin) and a half twist, then lit from the
+ *   upper left. Every sampled surface point becomes a glyph from an
+ *   engraving-style ramp (`. : - = + * x # % @`) chosen by ink coverage, so
+ *   highlights read as sparse dots and shadow as solid characters.
+ * - per-cell z-buffer resolves the crossing; edges stipple out into dust
+ * - gentle 3D sway when idle; drag to turn (yaw + roll) and it eases back
  * - colour from CSS variables; pauses offscreen; one still frame on reduce
  */
 
-const GLYPHS = ["─", "│", "╱", "╲"];
-const TIER_ALPHA = [0.62, 0.84, 1];
+const RAMP = [".", ":", "-", "=", "+", "*", "x", "#", "%", "@"];
+const TIER_ALPHA = [0.62, 0.82, 1];
 const FOCAL = 7;
 const DIST = 9;
+
+const U = 420; // samples along the loop
+const V = 29; // samples across the ribbon
+const M = U * V;
+
+// light, in camera space: upper-left, slightly in front
+const LX = -0.45;
+const LY = 0.78;
+const LZ = 0.44;
+const LN = Math.hypot(LX, LY, LZ);
 
 export default function InfinityCanvas({ className = "" }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -29,18 +41,82 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    // ---- geometry: lemniscate of Gerono, lifted in z so it crosses in depth
-    const N = 420;
-    const P = new Float32Array(N * 3);
-    for (let i = 0; i < N; i += 1) {
-      const t = (i / N) * Math.PI * 2;
-      P[i * 3] = Math.cos(t);
-      P[i * 3 + 1] = 0.4 * Math.sin(2 * t);
-      P[i * 3 + 2] = 0.28 * Math.sin(t);
+    // ---- geometry: ribbon around a lemniscate --------------------------------
+    const PX = new Float32Array(M);
+    const PY = new Float32Array(M);
+    const PZ = new Float32Array(M);
+    const NX = new Float32Array(M);
+    const NY = new Float32Array(M);
+    const NZ = new Float32Array(M);
+    const AV = new Float32Array(M); // |v|: 0 centre → 1 edge
+
+    for (let vi = 0; vi < V; vi += 1) {
+      const v = -1.35 + (2.7 * vi) / (V - 1);
+      for (let ui = 0; ui < U; ui += 1) {
+        const i = vi * U + ui;
+        const t = (ui / U) * Math.PI * 2;
+
+        // centreline: lemniscate of Bernoulli (rounder lobes than Gerono)
+        const ct = Math.cos(t);
+        const st = Math.sin(t);
+        const den = 1 + st * st;
+        const cx = ct / den;
+        const cy = (1.18 * st * ct) / den;
+        const cz = 0.26 * st;
+
+        // tangent by central difference
+        const e = 0.001;
+        const t1 = t - e;
+        const t2 = t + e;
+        const d1 = 1 + Math.sin(t1) * Math.sin(t1);
+        const d2 = 1 + Math.sin(t2) * Math.sin(t2);
+        let tx = Math.cos(t2) / d2 - Math.cos(t1) / d1;
+        let ty = (1.18 * Math.sin(t2) * Math.cos(t2)) / d2 - (1.18 * Math.sin(t1) * Math.cos(t1)) / d1;
+        let tz = 0.26 * Math.sin(t2) - 0.26 * Math.sin(t1);
+        const tl = Math.hypot(tx, ty, tz) || 1;
+        tx /= tl;
+        ty /= tl;
+        tz /= tl;
+
+        // frame around the tangent: n1 = in-plane normal (band lies in the picture plane)
+        let n1x = ty;
+        let n1y = -tx;
+        const n1l = Math.hypot(n1x, n1y) || 1;
+        n1x /= n1l;
+        n1y /= n1l;
+        const n1z = 0;
+        const n2x = ty * n1z - tz * n1y;
+        const n2y = tz * n1x - tx * n1z;
+        const n2z = tx * n1y - ty * n1x;
+
+        // half twist along the loop + calligraphic width
+        const phi = 0.0;
+        const cp = Math.cos(phi);
+        const sp = Math.sin(phi);
+        const bx = n1x * cp + n2x * sp;
+        const by = n1y * cp + n2y * sp;
+        const bz = n1z * cp + n2z * sp;
+
+        const half = 0.17 * (0.56 + 0.44 * Math.cos(2 * t + 0.6));
+
+        PX[i] = cx + bx * half * v;
+        PY[i] = cy + by * half * v;
+        PZ[i] = cz + bz * half * v;
+
+        // surface normal = t × b (unit, since t ⟂ b)
+        NX[i] = ty * bz - tz * by;
+        NY[i] = tz * bx - tx * bz;
+        NZ[i] = tx * by - ty * bx;
+
+        AV[i] = Math.abs(v);
+      }
     }
-    const SX = new Float32Array(N);
-    const SY = new Float32Array(N);
-    const IV = new Float32Array(N);
+
+    const SX = new Float32Array(M);
+    const SY = new Float32Array(M);
+    const IV = new Float32Array(M);
+    const CHAR = new Int8Array(M);
+    const TIER = new Uint8Array(M);
 
     let w = 1;
     let h = 1;
@@ -56,12 +132,12 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
     let ah = 1;
 
     let atlas: HTMLCanvasElement | null = null;
-    let ropeRgb = "42, 87, 140";
+    let ropeRgb = "31, 74, 134";
     let glowRgb = "156, 196, 242";
     let isNight = false;
 
     let zbuf = new Float32Array(0);
-    let gidx = new Uint8Array(0);
+    let gidx = new Int8Array(0);
     let tier = new Uint8Array(0);
 
     let clock = 0;
@@ -97,7 +173,7 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
     const readPalette = () => {
       const cs = getComputedStyle(canvas);
       isNight = document.documentElement.dataset.theme === "night";
-      ropeRgb = asRgb(cs.getPropertyValue("--color-rope"), "42, 87, 140");
+      ropeRgb = asRgb(cs.getPropertyValue("--color-rope"), "31, 74, 134");
       glowRgb = asRgb(cs.getPropertyValue("--color-rope-glow"), "156, 196, 242");
     };
 
@@ -105,18 +181,18 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
       aw = Math.max(1, Math.round(cellW * dpr));
       ah = Math.max(1, Math.round(cellH * dpr));
       const sheet = document.createElement("canvas");
-      sheet.width = aw * GLYPHS.length;
+      sheet.width = aw * RAMP.length;
       sheet.height = ah * TIER_ALPHA.length;
       const a = sheet.getContext("2d");
       if (!a) return;
       a.fillStyle = `rgb(${ropeRgb})`;
       a.textAlign = "center";
       a.textBaseline = "middle";
-      a.font = `700 ${Math.round(ah * 1.02)}px ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace`;
+      a.font = `400 ${Math.round(ah * 1.02)}px ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace`;
       for (let ti = 0; ti < TIER_ALPHA.length; ti += 1) {
         a.globalAlpha = TIER_ALPHA[ti];
-        for (let gi = 0; gi < GLYPHS.length; gi += 1) {
-          a.fillText(GLYPHS[gi], gi * aw + aw / 2, ti * ah + ah / 2 + ah * 0.04);
+        for (let gi = 0; gi < RAMP.length; gi += 1) {
+          a.fillText(RAMP[gi], gi * aw + aw / 2, ti * ah + ah / 2 + ah * 0.04);
         }
       }
       atlas = sheet;
@@ -130,21 +206,25 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
 
-      cols = Math.min(120, Math.max(48, Math.round(w / 7.2)));
+      cols = Math.min(150, Math.max(48, Math.round(w / 5.6)));
       rows = Math.max(14, Math.round((cols * h * 0.6) / w));
       cellW = w / cols;
       cellH = h / rows;
 
-      // Wide by design: the curve spans 2 units in x, so fit that to the box.
       unit = Math.min(w * 0.58, h * 1.0);
       cx = w * 0.5;
       cy = h * 0.5;
 
       zbuf = new Float32Array(cols * rows);
-      gidx = new Uint8Array(cols * rows);
+      gidx = new Int8Array(cols * rows);
       tier = new Uint8Array(cols * rows);
 
       buildAtlas();
+    };
+
+    const hash = (i: number) => {
+      const x = Math.sin(i * 12.9898) * 43758.5453;
+      return x - Math.floor(x);
     };
 
     const renderFrame = (dt: number) => {
@@ -159,18 +239,27 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
         yawU -= yawU * back;
         rollU -= rollU * back;
       }
-      const yaw = yawU + 0.8 * Math.sin(clock * 0.27);
-      const roll = rollU + 0.18 + 0.3 * Math.sin(clock * 0.19);
+      const yaw = yawU + 0.55 * Math.sin(clock * 0.25);
+      const roll = rollU + 0.14 + 0.22 * Math.sin(clock * 0.17);
 
       const cyaw = Math.cos(yaw);
       const syaw = Math.sin(yaw);
       const croll = Math.cos(roll);
       const sroll = Math.sin(roll);
 
-      for (let i = 0; i < N; i += 1) {
-        const x = P[i * 3];
-        const y = P[i * 3 + 1];
-        const z = P[i * 3 + 2];
+      // the light drifts a little, so a sheen travels along the ribbon
+      const ldx = LX + 0.22 * Math.sin(clock * 0.21);
+      const ldz = LZ + 0.16 * Math.cos(clock * 0.17);
+      const lln = Math.hypot(ldx, LY, ldz) || 1;
+      const lx = ldx / lln;
+      const ly = LY / lln;
+      const lz = ldz / lln;
+
+      for (let i = 0; i < M; i += 1) {
+        // position
+        const x = PX[i];
+        const y = PY[i];
+        const z = PZ[i];
         const y1 = y * croll - z * sroll;
         const z1 = y * sroll + z * croll;
         const x2 = x * cyaw + z1 * syaw;
@@ -179,35 +268,71 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
         SX[i] = cx + x2 * inv * unit;
         SY[i] = cy - y1 * inv * unit;
         IV[i] = inv;
+
+        // normal (same rotation, no translation)
+        const nx = NX[i];
+        const ny = NY[i];
+        const nz = NZ[i];
+        const ny1 = ny * croll - nz * sroll;
+        const nz1 = ny * sroll + nz * croll;
+        const nx2 = nx * cyaw + nz1 * syaw;
+        const nz2 = -nx * syaw + nz1 * cyaw;
+
+        const light = Math.abs(nx2 * lx + ny1 * ly + nz2 * lz);
+        const spec = light * light * light * light * light * light * light * light;
+        const av = AV[i];
+
+        let ch: number;
+        let ti = inv < 0.772 ? 0 : inv < 0.798 ? 1 : 2;
+
+        if (av > 1) {
+          // stippled feather just outside the ribbon edge
+          const keep = hash(i) < (1.3 - av) * 1.8;
+          ch = keep ? 0 : -1;
+          if (keep) ti = 0;
+        } else {
+          // brush-stroke profile: bright spine, shadowed edges, plus a little light
+          const ridge = Math.sqrt(Math.max(0, 1 - av * av));
+          const cover = Math.max(
+            0,
+            Math.min(1, 1.02 - 0.94 * Math.pow(ridge, 0.85) - 0.2 * (light - 0.5) - 0.25 * spec * ridge),
+          );
+          ch = Math.min(RAMP.length - 1, Math.floor(cover * 9.5));
+        }
+
+        CHAR[i] = ch;
+        TIER[i] = ti;
       }
 
       zbuf.fill(0);
 
-      for (let i = 0; i < N; i += 1) {
-        const j = i + 1 === N ? 0 : i + 1;
-        const c0 = SX[i] / cellW;
-        const r0 = SY[i] / cellH;
-        const dc = SX[j] / cellW - c0;
-        const dr = SY[j] / cellH - r0;
-        const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dc), Math.abs(dr)) * 1.3));
+      for (let vi = 0; vi < V; vi += 1) {
+        const base = vi * U;
+        for (let ui = 0; ui < U; ui += 1) {
+          const i = base + ui;
+          if (CHAR[i] < 0) continue;
+          const j = base + (ui + 1 === U ? 0 : ui + 1);
+          const c0 = SX[i] / cellW;
+          const r0 = SY[i] / cellH;
+          const dc = SX[j] / cellW - c0;
+          const dr = SY[j] / cellH - r0;
+          const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dc), Math.abs(dr)) * 1.25));
+          const ch = CHAR[i];
+          const ti = TIER[i];
+          const d0 = IV[i];
+          const dd = IV[j] - d0;
 
-        let gi: number;
-        const ax = Math.abs(dc);
-        const ay = Math.abs(dr);
-        if (ax > ay * 2.2) gi = 0;
-        else if (ay > ax * 2.2) gi = 1;
-        else gi = dc * dr > 0 ? 3 : 2;
-
-        for (let k = 0; k <= steps; k += 1) {
-          const col = Math.round(c0 + (dc * k) / steps);
-          const row = Math.round(r0 + (dr * k) / steps);
-          if (col < 0 || row < 0 || col >= cols || row >= rows) continue;
-          const idx = row * cols + col;
-          const depth = IV[i] + (IV[j] - IV[i]) * (k / steps);
-          if (depth <= zbuf[idx]) continue;
-          zbuf[idx] = depth;
-          gidx[idx] = gi;
-          tier[idx] = depth < 0.772 ? 0 : depth < 0.798 ? 1 : 2;
+          for (let k = 0; k <= steps; k += 1) {
+            const col = Math.round(c0 + (dc * k) / steps);
+            const row = Math.round(r0 + (dr * k) / steps);
+            if (col < 0 || row < 0 || col >= cols || row >= rows) continue;
+            const idx = row * cols + col;
+            const depth = d0 + (dd * k) / steps;
+            if (depth <= zbuf[idx]) continue;
+            zbuf[idx] = depth;
+            gidx[idx] = ch;
+            tier[idx] = ti;
+          }
         }
       }
 
@@ -217,7 +342,14 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
       if (isNight) {
         const mid = cx * dpr;
         const midY = cy * dpr;
-        const halo = ctx.createRadialGradient(mid, midY, 0, mid, midY, Math.min(w, h) * dpr * 0.5);
+        const halo = ctx.createRadialGradient(
+          mid,
+          midY,
+          0,
+          mid,
+          midY,
+          Math.min(w, h) * dpr * 0.5,
+        );
         halo.addColorStop(0, `rgba(${glowRgb}, 0.16)`);
         halo.addColorStop(1, `rgba(${glowRgb}, 0)`);
         ctx.globalCompositeOperation = "lighter";
@@ -292,7 +424,7 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
       const dt = Math.max(0.008, (now - lastMove) / 1000);
       lastMove = now;
       yawU = Math.max(-1.25, Math.min(1.25, yawU + dx * 0.008));
-      rollU = Math.max(-1.4, Math.min(1.4, rollU + dy * 0.008));
+      rollU = Math.max(-1.3, Math.min(1.3, rollU + dy * 0.008));
       vYaw = 0.7 * vYaw + 0.3 * ((dx * 0.008) / dt);
       vRoll = 0.7 * vRoll + 0.3 * ((dy * 0.008) / dt);
       if (!running) renderFrame(0);
@@ -364,7 +496,7 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
     <canvas
       ref={ref}
       role="img"
-      aria-label="A blue infinity loop drawn in ASCII characters, slowly turning in 3D. Drag to rotate it."
+      aria-label="A shaded blue ribbon folded into an infinity loop, drawn in characters and slowly turning in 3D. Drag to rotate it."
       className={`block ${className}`}
     />
   );
