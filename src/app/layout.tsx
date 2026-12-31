@@ -24,7 +24,7 @@ const newsreader = Newsreader({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://zensowebsite.pages.dev";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://weishendev.github.io/zenso";
 const description = "Zenso builds quiet tools for people who think for a living.";
 
 export const metadata: Metadata = {

@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "build:pages": "NEXT_PUBLIC_BASE_PATH=/zenso NEXT_PUBLIC_SITE_URL=https://weishendev.github.io/zenso next build",
+    "deploy:pages": "sh scripts/deploy-pages.sh"
   },
   "dependencies": {
     "next": "16.5.3",

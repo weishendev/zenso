@@ -7,10 +7,19 @@ Stack: Next.js 16 (App Router, RSC) · Tailwind v4 (`@theme` tokens) · self-hos
 ## Commands
 
 ```bash
-pnpm dev        # http://localhost:3000
-pnpm build      # static export → ./out
+pnpm dev          # http://localhost:3000
+pnpm build        # static export → ./out (root paths)
 pnpm lint
+pnpm deploy:pages # build for GitHub Pages and push ./out to the gh-pages branch
 ```
+
+## Hosting
+
+Live at **https://weishendev.github.io/zenso/** — GitHub Pages project site (`github.com/weishendev/zenso`).
+
+- `main` holds the source; the built static export is pushed to the **`gh-pages`** branch, which is what Pages serves (Settings → Pages → branch `gh-pages`, folder `/`).
+- `pnpm deploy:pages` → `scripts/deploy-pages.sh`: builds with `NEXT_PUBLIC_BASE_PATH=/zenso` and `NEXT_PUBLIC_SITE_URL=https://weishendev.github.io/zenso`, adds `.nojekyll` (so `_next/` is not hidden by Jekyll) and force-pushes `out/` to `gh-pages`. Pages redeploys in about a minute.
+- The base path must match the repository name (`/zenso`); changing the repo name means updating `package.json` (`build:pages`) and `next.config.ts` reads it from `NEXT_PUBLIC_BASE_PATH`.
 
 ## Layout
 
@@ -34,4 +43,4 @@ pnpm lint
 - Canvas colours are fixed inside `src/lib/enso-renderer.ts` (`ink` / `paper` / `silver` / `silk` per theme), picked by `data-theme`; CSS tokens drive the rest of the page (`--color-paper` is `#ffffff` day, `#0f1117` night).
 - A manual Day/Night choice is stored as `theme:sunState` and lapses when the computed sun state changes.
 - `email` in `src/content/essay.ts` is a placeholder — swap it when the domain is live.
-- `NEXT_PUBLIC_SITE_URL` overrides the default `https://zensowebsite.pages.dev` used for canonical/sitemap.
+- `NEXT_PUBLIC_SITE_URL` overrides the default `https://weishendev.github.io/zenso` used for canonical/sitemap/OG URLs.
