@@ -37,10 +37,10 @@ export default function Home() {
 
         <article
           id="essay"
-          className="prose-essay mx-auto max-w-prose scroll-mt-0 px-gutter pt-24 pb-24 font-sans text-prose font-normal outline-none md:pt-36"
+          className="prose-essay mx-auto max-w-prose scroll-mt-0 px-gutter pt-24 pb-24 font-reading text-prose font-normal outline-none md:pt-36"
         >
           <h1 className="mb-5 font-serif text-title font-normal text-balance">{essay.title}</h1>
-          <p className="mb-14 text-byline text-muted">
+          <p className="mb-14 text-byline text-muted italic">
             <time dateTime={essay.date}>{essay.dateLabel}</time> · {essay.byline}
           </p>
           {essay.body.map((block, i) =>

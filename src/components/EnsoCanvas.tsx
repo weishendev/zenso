@@ -14,8 +14,6 @@ const serverReduced = () => true;
 export default function EnsoCanvas() {
   const [variant, setVariant] = useState<Variant>(2);
   const preferStill = useSyncExternalStore(subscribe, reduced, serverReduced);
-  const [pauseOverride, setPauseOverride] = useState<boolean>();
-  const paused = pauseOverride ?? preferStill;
   const stage = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const base = useRef<HTMLCanvasElement>(null);
@@ -40,8 +38,8 @@ export default function EnsoCanvas() {
     };
   }, [variant]);
   useEffect(() => {
-    engine.current?.setPaused(paused);
-  }, [paused, variant]);
+    engine.current?.setPaused(preferStill);
+  }, [preferStill, variant]);
 
   return (
     <div ref={stage} className="absolute inset-0 overflow-hidden">
@@ -80,16 +78,6 @@ export default function EnsoCanvas() {
           </button>
         ))}
       </div>
-      <button
-        type="button"
-        aria-label={paused ? "Play motion" : "Pause motion"}
-        onClick={() => setPauseOverride(!paused)}
-        className="absolute top-3.5 left-1/2 grid size-11 -translate-x-1/2 cursor-pointer place-items-center text-muted hover:text-ink sm:top-5"
-      >
-        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
-          <path d={paused ? "M4 2l9 6-9 6z" : "M4 2.8h2.2v10.4H4zM9.8 2.8H12v10.4H9.8z"} />
-        </svg>
-      </button>
     </div>
   );
 }

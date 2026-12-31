@@ -2,7 +2,7 @@
 
 One-page site for Zenso — editorial layout, ASCII ink-ring hero (a bundle of silk threads), day/night theme that follows the sun in Singapore.
 
-Stack: Next.js 16 (App Router, RSC) · Tailwind v4 (`@theme` tokens) · self-hosted `next/font` (Instrument Serif + Geist) · no animation library · static export (`out/`).
+Stack: Next.js 16 (App Router, RSC) · Tailwind v4 (`@theme` tokens) · self-hosted `next/font` (Instrument Serif + Geist + Newsreader) · no animation library · static export (`out/`).
 
 ## Commands
 
@@ -18,11 +18,11 @@ pnpm lint
 |---|---|
 | `src/content/essay.ts` | All copy: title, byline, essay blocks, CTA, email |
 | `src/app/page.tsx` | Hero (header / canvas / lede) + essay + footer, server-rendered |
-| `src/app/globals.css` | Design tokens (colors, `clamp()` type scale, gutter), day/night overrides, prose styles |
+| `src/app/globals.css` | Design tokens (colors, `clamp()` type scale, gutter), day/night overrides, prose styles. Body copy of the essay is Newsreader (`font-reading`), headings/wordmark Instrument Serif, UI Geist |
 | `src/lib/sun.ts` | Solar-elevation math for Singapore + theme resolution (`theme:sunState`) |
 | `src/lib/theme-script.ts` | Inline `<head>` script so `data-theme` is set before first paint |
 | `src/components/SiteHeader.tsx` | Singapore clock + Day/Night switch |
-| `src/components/EnsoCanvas.tsx` | Hero stage shell: full-bleed ring canvas, two view buttons (`1 · Binary particles`, `2 · Binary threads`), play/pause toggle, and the ring itself as a button (click or ←/→ to turn 0°↔90°, drag to rotate). Honours `prefers-reduced-motion` (starts paused) |
+| `src/components/EnsoCanvas.tsx` | Hero stage shell: full-bleed ring canvas, two view buttons (`1 · Binary particles`, `2 · Binary threads`), and the ring itself as a button (click or ←/→ to turn 0°↔90°, drag to rotate). Honours `prefers-reduced-motion` (starts paused) |
 | `src/lib/enso-renderer.ts` | The ring artwork. A 3D twisting band (218 strands × 2 passes, pinch + hairs) rasterised into a base canvas; an overlay canvas animates either variant 1 — flowing silk strands with binary grain/dust around the stroke — or variant 2 — rows of `0`/`1` glyphs weaving along the band. Rotating drag/click re-renders the base at the new tilt; pauses offscreen/hidden; redraws on theme, resize |
 | `src/components/ReadingProgress.tsx` | 1px accent progress bar for the essay |
 | `src/components/ScrollFade.tsx` | Hero fades out as you scroll |

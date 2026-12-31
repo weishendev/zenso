@@ -3,6 +3,7 @@
 @theme {
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: var(--font-instrument), Georgia, "Times New Roman", serif;
+  --font-reading: var(--font-newsreader), Georgia, "Times New Roman", serif;
 
   --color-paper: #ffffff;
   --color-ink: #14161a;
@@ -19,8 +20,8 @@
   --text-meta--line-height: 1.4;
   --text-lede: clamp(0.9375rem, 0.875rem + 0.15vw, 1rem);
   --text-lede--line-height: 1.4;
-  --text-prose: clamp(1rem, 0.92rem + 0.2vw, 1.0625rem);
-  --text-prose--line-height: 1.65;
+  --text-prose: clamp(1.0625rem, 1rem + 0.22vw, 1.1875rem);
+  --text-prose--line-height: 1.68;
   --text-byline: clamp(0.8125rem, 0.75rem + 0.15vw, 0.875rem);
   --text-byline--line-height: 1.6;
   --text-title: clamp(1.5rem, 1.3rem + 0.7vw, 1.85rem);
@@ -97,6 +98,12 @@ body {
   .hero-enter {
     animation: none;
   }
+}
+
+.prose-essay {
+  font-optical-sizing: auto;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
 }
 
 .prose-essay h2 {
