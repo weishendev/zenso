@@ -210,9 +210,13 @@ export function createRing(
         }
         const steps = max(1, Math.ceil(max(abs(dx), abs(dy))));
         let d = (arr[i + 3] * inkShare * gain * sqrt(dx * dx + dy * dy)) / steps;
-        if (k <= 185 && arr[i + 1] > 0.68 && arr[i] > 0.01 && arr[i] < 0.62) {
-          const a = (arr[i] - 0.241 - (arr[i + 2] - 0.135) * 0.32) * 6;
-          d *= 1 - C ** 3 * exp(-(a ** 6));
+        if (k <= 185) {
+          // Brush gap: fade the band out around the pinch (parametric, so both
+          // tails taper along the stroke instead of being cut by a screen slit).
+          const tt = (((i / 5) % (n + 1)) / n) * tau;
+          let dd = abs(tt - 1.19);
+          if (dd > PI) dd = tau - dd;
+          d *= 1 - (1 - smooth(clamp((dd - 0.05) / 0.3))) * C ** 3;
         }
         if (k > 185) {
           const u = ((i / 5) % (n + 1)) / n;
@@ -379,7 +383,9 @@ export function createRing(
     const front = ix4 === -1 ? 0 : buffer[ix4 + 2],
       back = ix4 === -1 ? 0 : buffer[ix4];
     const occlusion = 1 - smooth((-depth - 0.015) * 11) * (1 - exp(-front * 0.95));
-    const gap = 1 - 0.97 * exp(-((cos(t) - 0.235) ** 2) * 92) * max(0, sin(t)) ** 3 * C ** 5;
+    let gd = ((t - 1.19) % tau + tau) % tau;
+    if (gd > PI) gd = tau - gd;
+    const gap = 1 - (1 - smooth(clamp((gd - 0.05) / 0.3))) * C ** 5;
     return { x: X, y: Y, v: gap * occlusion * (0.72 + 0.28 * depth), ink: 1 - exp(-front - back) };
   }
   function stroke(a: Point, b: Point, color: string, alpha: number, width: number) {
