@@ -28,7 +28,6 @@ const M = U * V;
 const LX = -0.45;
 const LY = 0.78;
 const LZ = 0.44;
-const LN = Math.hypot(LX, LY, LZ);
 
 export default function InfinityCanvas({ className = "" }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
