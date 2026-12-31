@@ -25,8 +25,8 @@ export default function Home() {
                 <EnsoMark className="size-[1.02em] shrink-0" />
                 Zenso
               </span>
-              <p className="max-w-[32ch] text-meta tracking-[0.01em] text-muted sm:max-w-none">
-                Quiet tools for people who think for a living.
+              <p className="max-w-[36ch] text-meta tracking-[0.01em] text-muted sm:max-w-none">
+                Bridging real world intelligence
               </p>
             </div>
             <nav aria-label="Contact" className="-mb-3 flex items-center text-lede">
