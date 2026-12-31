@@ -29,7 +29,7 @@ export const essay = {
       type: "p",
       text: "Real conversations carry what synthetic data cannot manufacture: accents and dialects, code-switching, false starts, repairs, slang, and the jargon of particular trades. It is the difference between reading a phrasebook and living somewhere. For speech systems, one hour of verified, consented, carefully annotated conversation in a language the model handles poorly can be worth more than a thousand hours of scraped noise. Scarcity, not volume, sets the price.",
     },
-    { type: "h2", text: "From recordings to training data" },
+    { type: "h2", text: "Turning conversations into training data" },
     {
       type: "p",
       text: "A recording is raw material; a training set is a finished good. The distance between the two is most of the work, and it is easy to underestimate.",
