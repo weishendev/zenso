@@ -546,13 +546,17 @@ export function createRing(
     const rows = [],
       center = [];
     const originalWidth = scene.w * (scene.w <= 580 ? 0.93 : 0.55);
+    const desk = scene.w > 580;
+    const slim = desk ? 0.85 : 1; // desktop: ribbon 15% thinner (one lane fewer)
+    const grow = desk ? 1.1 : 1; // desktop: digits 10% larger
     const k = max(
       2,
       min(
         12,
         Math.round(
-          (((originalWidth * 0.355 * 0.17) / ((7.4 * options.scale) / 100)) * options.density) /
-            100,
+          ((((originalWidth * 0.355 * 0.17) / ((7.4 * options.scale) / 100)) * options.density) /
+            100) *
+            slim,
         ),
       ),
     );
@@ -570,8 +574,9 @@ export function createRing(
       const fine = a.h * (-a.s * lateral - a.c * ny * S);
       const depth = a.y * S + a.z * C;
       const width = Math.hypot(broad, fine);
-      const radius = (width * 0.85 + (0.18 - 0.12 * a.pinch * C) * 0.15) * min(1, v / 0.29);
-      const weight = 0.161 * (1 + 0.096 * a.y - 0.02 * a.x + 0.044 * cos(t * 3 + 0.3));
+      const radius =
+        (width * 0.85 + (0.18 - 0.12 * a.pinch * C) * 0.15) * min(1, v / 0.29) * slim;
+      const weight = 0.161 * (1 + 0.096 * a.y - 0.02 * a.x + 0.044 * cos(t * 3 + 0.3)) * slim;
       const wx = s * (nx * radius * (1 - side) + side * weight * (-0.65 * cos(2 * t) - 0.35));
       const wy = s * (ny * radius * (1 - side) + side * weight * a.y * (1 + 0.237 * a.x * a.x));
       const x = ox + s * a.x,
@@ -627,7 +632,9 @@ export function createRing(
           min(
             (10 * scene.magnification * options.scale) / 100,
             max(2.12 * scene.magnification, spacing * 1.06),
-          ) * rhythm;
+          ) *
+          rhythm *
+          grow;
         if (j) {
           const p = pts[j - 1];
           length +=
@@ -645,7 +652,10 @@ export function createRing(
         pts[j].ux = dx / l;
         pts[j].uy = dy / l;
       }
-      const count = Math.min(2000, Math.round(length / (outside ? 0.77 : narrow ? 0.63 : 0.685)));
+      const count = Math.min(
+        2000,
+        Math.round(length / ((outside ? 0.77 : narrow ? 0.63 : 0.685) * grow)),
+      );
       rows.push({ pts, rate, length, count, idx });
     }
     return rows;
