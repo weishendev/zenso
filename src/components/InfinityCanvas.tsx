@@ -3,151 +3,22 @@
 import { useEffect, useRef } from "react";
 
 /**
- * An ASCII knot: a trefoil rope built from 7 twisted strands, drawn into a
- * character grid (direction-aware glyphs + a z-buffer), with sparse dust and
- * three faint orbit rings, after the reference drawing.
+ * A single-stroke 3D infinity loop (lemniscate) drawn into a character grid.
  *
- * - slow auto-rotation, drag to turn (yaw + pitch, with inertia)
- * - colour comes from CSS variables, so day/night needs no JS palette
- * - pauses offscreen / on hidden tabs; a single still frame when reduced-motion
+ * - one strand: sample the curve, project it, then walk every segment cell by
+ *   cell (DDA) so the line is continuous; a per-cell depth buffer resolves the
+ *   crossing (nearer pass wins) and picks the direction glyph (`- | / \`)
+ * - wide by construction: sits in a 2:1 box at ~50vw
+ * - gentle 3D sway when idle, drag to turn (yaw + roll) and it eases back
+ * - colour from CSS variables; pauses offscreen; one still frame on reduce
  */
 
-const GLYPHS = ["-", "|", "/", "\\", ".", ":", "+", "x"];
-const G_DOT = 4;
-const G_PLUS = 6;
-const G_X = 7;
-const TIER_ALPHA = [0.34, 0.6, 0.95];
-const FOCAL = 4.2;
-const DIST = 6.2;
+const GLYPHS = ["─", "│", "╱", "╲"];
+const TIER_ALPHA = [0.62, 0.84, 1];
+const FOCAL = 7;
+const DIST = 9;
 
-type Geo = {
-  x: Float32Array;
-  y: Float32Array;
-  z: Float32Array;
-  tx: Float32Array;
-  ty: Float32Array;
-  tz: Float32Array;
-  kind: Uint8Array;
-  n: number;
-};
-
-function buildGeometry(): Geo {
-  const TA = Math.PI * 2;
-  const strands = 13;
-  const samples = 460;
-  const xs: number[] = [];
-  const ys: number[] = [];
-  const zs: number[] = [];
-  const txs: number[] = [];
-  const tys: number[] = [];
-  const tzs: number[] = [];
-  const kinds: number[] = [];
-
-  const push = (
-    p: [number, number, number],
-    t: [number, number, number],
-    kind: number,
-  ) => {
-    xs.push(p[0]);
-    ys.push(p[1]);
-    zs.push(p[2]);
-    txs.push(t[0]);
-    tys.push(t[1]);
-    tzs.push(t[2]);
-    kinds.push(kind);
-  };
-
-  // The edge of a Möbius band: a loop that goes round twice with a half twist,
-  // so the scribble reads as one big loop with a flip — as in the reference.
-  const knot = (t: number): [number, number, number] => {
-    const half = t / 2;
-    const w = 0.34;
-    const r = 1.0 + w * Math.cos(half);
-    return [r * Math.cos(t), r * Math.sin(t), w * Math.sin(half) * 2.2];
-  };
-
-  const tube = (t: number, phase: number, seed: number): [number, number, number] => {
-    const [cx, cy, cz] = knot(t);
-    const rl = Math.hypot(cx, cy) || 1;
-    const rx = cx / rl;
-    const ry = cy / rl;
-    const twist = phase + t * 9;
-    const wob =
-      0.036 + 0.016 * Math.sin(2 * t + seed) + 0.007 * Math.sin(5 * t + seed * 0.6);
-    const lu = Math.cos(twist) * wob;
-    const lv = Math.sin(twist) * wob;
-    return [cx + rx * lu, cy + ry * lu, cz + lv];
-  };
-
-  const SPAN = TA * 2; // the Möbius edge is traversed twice
-  for (let s = 0; s < strands; s += 1) {
-    const phase = (s / strands) * TA;
-    const seq: [number, number, number][] = [];
-    for (let i = 0; i <= samples; i += 1) {
-      seq.push(tube((i / samples) * SPAN, phase, s * 2.1));
-    }
-    for (let i = 0; i < samples; i += 1) {
-      const p = seq[i];
-      const q = seq[i + 1];
-      push(p, [q[0] - p[0], q[1] - p[1], q[2] - p[2]], 0);
-    }
-  }
-
-  // Dust: sparse grains floating around the rope.
-  const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 2;
-  for (let i = 0; i < 760; i += 1) {
-    const t = Math.random() * SPAN;
-    const s = Math.floor(Math.random() * strands);
-    const phase = (s / strands) * TA;
-    const p = tube(t, phase, s * 2.1);
-    const q = tube(t + 0.02, phase, s * 2.1);
-    const spread = 0.085;
-    push(
-      [p[0] + gauss() * spread, p[1] + gauss() * spread, p[2] + gauss() * spread * 0.8],
-      [q[0] - p[0], q[1] - p[1], q[2] - p[2]],
-      1,
-    );
-  }
-
-  // Three faint orbit rings, as in the reference drawing.
-  for (let k = 0; k < 3; k += 1) {
-    const a = 1.62 + k * 0.12;
-    const b = 1.0 + k * 0.09;
-    const ax = 0.5 + k * 0.26;
-    const az = -0.28 + k * 0.3;
-    const n = 200;
-    const seq: [number, number, number][] = [];
-    for (let i = 0; i <= n; i += 1) {
-      const u = (i / n) * TA;
-      const x0 = a * Math.cos(u);
-      const z0 = b * Math.sin(u);
-      const y1 = -z0 * Math.sin(ax);
-      const z1 = z0 * Math.cos(ax);
-      const x2 = x0 * Math.cos(az) - y1 * Math.sin(az);
-      const y2 = x0 * Math.sin(az) + y1 * Math.cos(az);
-      seq.push([x2 + 0.04, y2, z1]);
-    }
-    for (let i = 0; i < n; i += 1) {
-      const p = seq[i];
-      const q = seq[i + 1];
-      push(p, [q[0] - p[0], q[1] - p[1], q[2] - p[2]], 2);
-    }
-  }
-
-  const n = xs.length;
-  return {
-    x: Float32Array.from(xs),
-    y: Float32Array.from(ys),
-    z: Float32Array.from(zs),
-    tx: Float32Array.from(txs),
-    ty: Float32Array.from(tys),
-    tz: Float32Array.from(tzs),
-    kind: Uint8Array.from(kinds),
-    n,
-  };
-}
-
-export default function RopeCanvas({ className = "" }: { className?: string }) {
+export default function InfinityCanvas({ className = "" }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -157,7 +28,19 @@ export default function RopeCanvas({ className = "" }: { className?: string }) {
     if (!ctx) return;
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const geo = buildGeometry();
+
+    // ---- geometry: lemniscate of Gerono, lifted in z so it crosses in depth
+    const N = 420;
+    const P = new Float32Array(N * 3);
+    for (let i = 0; i < N; i += 1) {
+      const t = (i / N) * Math.PI * 2;
+      P[i * 3] = Math.cos(t);
+      P[i * 3 + 1] = 0.4 * Math.sin(2 * t);
+      P[i * 3 + 2] = 0.28 * Math.sin(t);
+    }
+    const SX = new Float32Array(N);
+    const SY = new Float32Array(N);
+    const IV = new Float32Array(N);
 
     let w = 1;
     let h = 1;
@@ -169,24 +52,23 @@ export default function RopeCanvas({ className = "" }: { className?: string }) {
     let unit = 100;
     let cx = 0;
     let cy = 0;
-
-    let atlas: HTMLCanvasElement | null = null;
     let aw = 1;
     let ah = 1;
+
+    let atlas: HTMLCanvasElement | null = null;
     let ropeRgb = "42, 87, 140";
     let glowRgb = "156, 196, 242";
     let isNight = false;
 
     let zbuf = new Float32Array(0);
-    let hits = new Uint16Array(0);
     let gidx = new Uint8Array(0);
     let tier = new Uint8Array(0);
 
-    let yaw = 0.72;
-    let pitch = 0.42;
-    let vYaw = 0;
-    let vPitch = 0;
     let clock = 0;
+    let yawU = 0;
+    let rollU = 0;
+    let vYaw = 0;
+    let vRoll = 0;
     let dragging = false;
     let lastX = 0;
     let lastY = 0;
@@ -230,7 +112,7 @@ export default function RopeCanvas({ className = "" }: { className?: string }) {
       a.fillStyle = `rgb(${ropeRgb})`;
       a.textAlign = "center";
       a.textBaseline = "middle";
-      a.font = `${Math.round(ah * 1.02)}px ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace`;
+      a.font = `700 ${Math.round(ah * 1.02)}px ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace`;
       for (let ti = 0; ti < TIER_ALPHA.length; ti += 1) {
         a.globalAlpha = TIER_ALPHA[ti];
         for (let gi = 0; gi < GLYPHS.length; gi += 1) {
@@ -248,17 +130,17 @@ export default function RopeCanvas({ className = "" }: { className?: string }) {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
 
-      cols = Math.min(168, Math.max(72, Math.round(w / 4.9)));
-      rows = Math.max(18, Math.round((cols * h * 0.6) / w));
+      cols = Math.min(120, Math.max(48, Math.round(w / 7.2)));
+      rows = Math.max(14, Math.round((cols * h * 0.6) / w));
       cellW = w / cols;
       cellH = h / rows;
 
-      unit = Math.min(w * 0.34, h * 0.41);
+      // Wide by design: the curve spans 2 units in x, so fit that to the box.
+      unit = Math.min(w * 0.58, h * 1.0);
       cx = w * 0.5;
       cy = h * 0.5;
 
       zbuf = new Float32Array(cols * rows);
-      hits = new Uint16Array(cols * rows);
       gidx = new Uint8Array(cols * rows);
       tier = new Uint8Array(cols * rows);
 
@@ -268,73 +150,65 @@ export default function RopeCanvas({ className = "" }: { className?: string }) {
     const renderFrame = (dt: number) => {
       clock += dt;
       if (!dragging) {
-        yaw += (0.22 + vYaw) * dt;
-        pitch += vPitch * dt;
-        const damp = Math.exp(-dt / 1.0);
+        yawU += vYaw * dt;
+        rollU += vRoll * dt;
+        const damp = Math.exp(-dt / 1.1);
         vYaw *= damp;
-        vPitch *= damp;
-        pitch += (0.42 - pitch) * (1 - Math.exp(-dt / 0.9));
+        vRoll *= damp;
+        const back = 1 - Math.exp(-dt / 2.4);
+        yawU -= yawU * back;
+        rollU -= rollU * back;
       }
-      const p = pitch + 0.045 * Math.sin(clock * 0.19);
-
-      zbuf.fill(0);
-      hits.fill(0);
+      const yaw = yawU + 0.8 * Math.sin(clock * 0.27);
+      const roll = rollU + 0.18 + 0.3 * Math.sin(clock * 0.19);
 
       const cyaw = Math.cos(yaw);
       const syaw = Math.sin(yaw);
-      const cp = Math.cos(p);
-      const sp = Math.sin(p);
+      const croll = Math.cos(roll);
+      const sroll = Math.sin(roll);
 
-      const { x: gx, y: gy, z: gz, tx, ty, tz, kind, n } = geo;
+      for (let i = 0; i < N; i += 1) {
+        const x = P[i * 3];
+        const y = P[i * 3 + 1];
+        const z = P[i * 3 + 2];
+        const y1 = y * croll - z * sroll;
+        const z1 = y * sroll + z * croll;
+        const x2 = x * cyaw + z1 * syaw;
+        const z2 = -x * syaw + z1 * cyaw;
+        const inv = FOCAL / (DIST + z2);
+        SX[i] = cx + x2 * inv * unit;
+        SY[i] = cy - y1 * inv * unit;
+        IV[i] = inv;
+      }
 
-      for (let i = 0; i < n; i += 1) {
-        const xr = gx[i] * cyaw + gz[i] * syaw;
-        let zr = -gx[i] * syaw + gz[i] * cyaw;
-        const yr = gy[i] * cp - zr * sp;
-        zr = gy[i] * sp + zr * cp;
+      zbuf.fill(0);
 
-        const inv = FOCAL / (DIST + zr);
-        const sx = cx + xr * inv * unit;
-        const sy = cy - yr * inv * unit;
-        const col = (sx / cellW) | 0;
-        const row = (sy / cellH) | 0;
-        if (col < 0 || row < 0 || col >= cols || row >= rows) continue;
+      for (let i = 0; i < N; i += 1) {
+        const j = i + 1 === N ? 0 : i + 1;
+        const c0 = SX[i] / cellW;
+        const r0 = SY[i] / cellH;
+        const dc = SX[j] / cellW - c0;
+        const dr = SY[j] / cellH - r0;
+        const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dc), Math.abs(dr)) * 1.3));
 
-        const idx = row * cols + col;
-        hits[idx] += 1;
-        if (inv <= zbuf[idx]) continue;
-        zbuf[idx] = inv;
-
-        const k = kind[i];
         let gi: number;
-        if (k === 1) {
-          gi = G_DOT;
-        } else {
-          const txr = tx[i] * cyaw + tz[i] * syaw;
-          const tzr = -tx[i] * syaw + tz[i] * cyaw;
-          const tyr = ty[i] * cp - tzr * sp;
-          const ddx = (txr * inv * unit) / cellW;
-          const ddy = -(tyr * inv * unit) / cellH;
-          const ax = Math.abs(ddx);
-          const ay = Math.abs(ddy);
-          if (ax > ay * 2.2) gi = 0;
-          else if (ay > ax * 2.2) gi = 1;
-          else gi = ddx * ddy > 0 ? 3 : 2;
+        const ax = Math.abs(dc);
+        const ay = Math.abs(dr);
+        if (ax > ay * 2.2) gi = 0;
+        else if (ay > ax * 2.2) gi = 1;
+        else gi = dc * dr > 0 ? 3 : 2;
+
+        for (let k = 0; k <= steps; k += 1) {
+          const col = Math.round(c0 + (dc * k) / steps);
+          const row = Math.round(r0 + (dr * k) / steps);
+          if (col < 0 || row < 0 || col >= cols || row >= rows) continue;
+          const idx = row * cols + col;
+          const depth = IV[i] + (IV[j] - IV[i]) * (k / steps);
+          if (depth <= zbuf[idx]) continue;
+          zbuf[idx] = depth;
+          gidx[idx] = gi;
+          tier[idx] = depth < 0.772 ? 0 : depth < 0.798 ? 1 : 2;
         }
-
-        let ti: number;
-        if (k === 2) ti = 0;
-        else if (k === 1) ti = 1;
-        else ti = inv < 0.58 ? 0 : inv < 0.7 ? 1 : 2;
-
-        if (k === 0) {
-          if (hits[idx] > 3) ti = Math.min(2, ti + 1);
-          if (hits[idx] > 7) gi = G_PLUS;
-          if (hits[idx] > 12) gi = G_X;
-        }
-
-        gidx[idx] = gi;
-        tier[idx] = ti;
       }
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -343,7 +217,7 @@ export default function RopeCanvas({ className = "" }: { className?: string }) {
       if (isNight) {
         const mid = cx * dpr;
         const midY = cy * dpr;
-        const halo = ctx.createRadialGradient(mid, midY, 0, mid, midY, Math.max(w, h) * dpr * 0.56);
+        const halo = ctx.createRadialGradient(mid, midY, 0, mid, midY, Math.min(w, h) * dpr * 0.5);
         halo.addColorStop(0, `rgba(${glowRgb}, 0.16)`);
         halo.addColorStop(1, `rgba(${glowRgb}, 0)`);
         ctx.globalCompositeOperation = "lighter";
@@ -417,10 +291,10 @@ export default function RopeCanvas({ className = "" }: { className?: string }) {
       const now = performance.now();
       const dt = Math.max(0.008, (now - lastMove) / 1000);
       lastMove = now;
-      yaw += dx * 0.0075;
-      pitch = Math.max(-0.75, Math.min(1.2, pitch + dy * 0.006));
-      vYaw = 0.75 * vYaw + 0.25 * ((dx * 0.0075) / dt);
-      vPitch = 0.75 * vPitch + 0.25 * ((dy * 0.006) / dt);
+      yawU = Math.max(-1.25, Math.min(1.25, yawU + dx * 0.008));
+      rollU = Math.max(-1.4, Math.min(1.4, rollU + dy * 0.008));
+      vYaw = 0.7 * vYaw + 0.3 * ((dx * 0.008) / dt);
+      vRoll = 0.7 * vRoll + 0.3 * ((dy * 0.008) / dt);
       if (!running) renderFrame(0);
     };
 
@@ -490,7 +364,7 @@ export default function RopeCanvas({ className = "" }: { className?: string }) {
     <canvas
       ref={ref}
       role="img"
-      aria-label="A blue knot drawn in ASCII characters, slowly turning. Drag to rotate it."
+      aria-label="A blue infinity loop drawn in ASCII characters, slowly turning in 3D. Drag to rotate it."
       className={`block ${className}`}
     />
   );

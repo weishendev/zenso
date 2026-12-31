@@ -1,6 +1,6 @@
 # Zenso
 
-One-page site for Zenso — editorial layout, ASCII knot hero, day/night theme that follows the sun in Singapore.
+One-page site for Zenso — editorial layout, ASCII infinity-loop hero, day/night theme that follows the sun in Singapore.
 
 Stack: Next.js 16 (App Router, RSC) · Tailwind v4 (`@theme` tokens) · self-hosted `next/font` (Instrument Serif + Geist) · no animation library · static export (`out/`).
 
@@ -22,7 +22,7 @@ pnpm lint
 | `src/lib/sun.ts` | Solar-elevation math for Singapore + theme resolution (`theme:sunState`) |
 | `src/lib/theme-script.ts` | Inline `<head>` script so `data-theme` is set before first paint |
 | `src/components/SiteHeader.tsx` | Singapore clock + Day/Night switch |
-| `src/components/RopeCanvas.tsx` | ASCII knot (trefoil rope, 7 strands + dust + orbit rings): z-buffered glyph grid, slow auto-rotation, drag with inertia, pause offscreen, single still frame on `prefers-reduced-motion` |
+| `src/components/InfinityCanvas.tsx` | 3D infinity loop in one ASCII stroke: sampled lemniscate → projected → per-segment DDA into a z-buffered character grid (box-drawing glyphs by tangent), slow 3D sway, drag to turn (yaw/roll, eases back), pause offscreen, single still frame on `prefers-reduced-motion` |
 | `src/components/ReadingProgress.tsx` | 1px accent progress bar for the essay |
 | `src/components/ScrollFade.tsx` | Hero fades out as you scroll |
 | `src/components/ContactLink.tsx` | `Contact` mailto + copy-email button ("Copied") |

@@ -1,6 +1,6 @@
 import ContactLink from "@/components/ContactLink";
 import ReadingProgress from "@/components/ReadingProgress";
-import RopeCanvas from "@/components/RopeCanvas";
+import InfinityCanvas from "@/components/InfinityCanvas";
 import RopeMark from "@/components/RopeMark";
 import ScrollFade from "@/components/ScrollFade";
 import SiteHeader from "@/components/SiteHeader";
@@ -16,7 +16,7 @@ export default function Home() {
           <SiteHeader />
 
           <ScrollFade className="flex grow items-center justify-center py-6">
-            <RopeCanvas className="aspect-[1.32] w-full max-w-[clamp(33rem,44vw,42rem)] cursor-grab touch-pan-y select-none active:cursor-grabbing" />
+            <InfinityCanvas className="aspect-[2/1] w-full max-w-[clamp(22rem,62vw,60rem)] cursor-grab touch-pan-y select-none active:cursor-grabbing" />
           </ScrollFade>
 
           <div className="hero-enter flex items-end justify-between gap-4 px-gutter text-lede">

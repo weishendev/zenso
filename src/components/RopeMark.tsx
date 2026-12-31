@@ -1,23 +1,11 @@
 export default function RopeMark({ className = "" }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <ellipse
-        cx="12"
-        cy="12"
-        rx="9.1"
-        ry="5.1"
+      <path
+        d="M12 12c0-3.3 2-6 4.6-6C19.3 6 21 8.7 21 12s-1.7 6-4.4 6C14 18 12 15.3 12 12Zm0 0c0-3.3-2-6-4.6-6C4.7 6 3 8.7 3 12s1.7 6 4.4 6C10 18 12 15.3 12 12Z"
         stroke="currentColor"
         strokeWidth="1.35"
-        transform="rotate(-24 12 12)"
-      />
-      <ellipse
-        cx="12"
-        cy="12"
-        rx="9.1"
-        ry="5.1"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        transform="rotate(34 12 12)"
+        strokeLinejoin="round"
       />
     </svg>
   );
