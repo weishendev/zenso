@@ -1,31 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Instrument_Serif, Newsreader } from "next/font/google";
-import { THEME_SCRIPT } from "@/lib/theme-script";
-import "./globals.css";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
-const geist = Geist({
-  subsets: ["latin"],
-  variable: "--font-geist",
-  display: "swap",
-});
-
-const instrument = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-instrument",
-  display: "swap",
-});
-
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  variable: "--font-newsreader",
-  display: "swap",
-});
+const themeScript = readFileSync(path.join(process.cwd(), "src/app/site-theme.js"), "utf8");
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://weishendev.github.io/zenso";
-const description = "Bridging real world intelligence — Zenso turns the world’s unrecorded work into data that AI can learn from.";
+const description =
+  "Bridging real world intelligence — Zenso turns the world’s unrecorded work into data that AI can learn from.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -49,20 +30,20 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#ffffff",
+  themeColor: "#0d0a1c",
 };
+
+// Swap the tab icon with the sun-driven theme (same mark, day ink / night ink).
+const FAVICON_SYNC = `(function(){function s(){var l=document.querySelector('link[rel="icon"]');if(!l)return;if(!l.dataset.day)l.dataset.day=l.getAttribute('href')||'';var d=l.dataset.day;if(!d)return;var n=d.split('?')[0].replace(/icon\\.svg$/,'icon-night.svg');l.setAttribute('href',document.documentElement.dataset.theme==='night'?n:d)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',s);else s();new MutationObserver(s).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${geist.variable} ${instrument.variable} ${newsreader.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: FAVICON_SYNC }} />
       </head>
-      <body className="bg-paper font-sans text-ink antialiased tabular-nums">{children}</body>
+      <body>{children}</body>
     </html>
   );
 }

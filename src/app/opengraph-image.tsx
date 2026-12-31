@@ -15,8 +15,8 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "#ffffff",
-          color: "#14161a",
+          background: "#0d0a1c",
+          color: "#f6e7cf",
           padding: "64px 76px",
         }}
       >
@@ -25,18 +25,21 @@ export default function OpenGraphImage() {
             display: "flex",
             alignItems: "center",
             gap: 14,
-            fontSize: 26,
-            letterSpacing: 3,
-            color: "#224e8d",
+            fontFamily: "monospace",
+            fontSize: 28,
+            letterSpacing: 5,
+            color: "#ffc23d",
           }}
         >
           ZENSO
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-          <div style={{ fontSize: 88, lineHeight: 1.02, letterSpacing: -2, maxWidth: 940 }}>
+          <div style={{ fontSize: 88, lineHeight: 1.02, letterSpacing: -2, maxWidth: 960 }}>
             Bridging real world intelligence
           </div>
-          <div style={{ fontSize: 26, color: "#63666d" }}>Singapore · zenso</div>
+          <div style={{ fontFamily: "monospace", fontSize: 26, color: "#c5a9b8" }}>
+            Singapore · zenso
+          </div>
         </div>
       </div>
     ),

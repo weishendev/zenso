@@ -1,16 +1,26 @@
 import Link from "next/link";
+import "./site.css";
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-4 px-gutter text-center">
-      <p className="text-micro text-muted">404</p>
-      <h1 className="font-serif text-title font-normal">This page is not here.</h1>
-      <Link
-        href="/"
-        className="text-lede underline decoration-rope-soft underline-offset-4 transition-colors duration-150 hover:text-accent"
-      >
-        Back to Zenso
-      </Link>
+    <main
+      style={{
+        minHeight: "100svh",
+        display: "grid",
+        placeItems: "center",
+        textAlign: "center",
+        padding: 24,
+      }}
+    >
+      <div>
+        <p style={{ margin: 0 }}>404</p>
+        <h1 style={{ font: "400 56px/1 Jersey, VT323, monospace", margin: "10px 0 18px" }}>
+          This page is not here.
+        </h1>
+        <Link href="/" style={{ color: "var(--gold)" }}>
+          Back to Zenso
+        </Link>
+      </div>
     </main>
   );
 }
