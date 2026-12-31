@@ -19,7 +19,7 @@ const themeServerSnapshot = (): Theme => "day";
 function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", theme === "night" ? "#0f1117" : "#faf9f5");
+  if (meta) meta.setAttribute("content", theme === "night" ? "#0f1117" : "#ffffff");
 }
 
 const clockFormat = new Intl.DateTimeFormat("en-US", {
@@ -56,7 +56,7 @@ export default function SiteHeader() {
   const other: Theme = theme === "night" ? "day" : "night";
 
   return (
-    <header className="hero-enter flex items-start justify-between gap-4 px-gutter text-micro">
+    <header className="hero-enter pointer-events-none relative z-10 flex items-start justify-between gap-4 px-gutter text-micro">
       <div className="flex min-h-[calc(2lh+0.125rem)] flex-col justify-center text-muted">
         <span className="w-[11ch] tabular-nums">{seconds ? clockFormat.format(new Date(seconds * 1000)) : "\u00a0"}</span>
       </div>
@@ -73,7 +73,7 @@ export default function SiteHeader() {
             /* private mode */
           }
         }}
-        className="-my-2 -mr-2 flex min-h-11 min-w-11 cursor-pointer flex-col items-end justify-start gap-0.5 p-2 text-right transition-transform duration-100 ease-out active:scale-95 motion-reduce:transition-none"
+        className="pointer-events-auto -my-2 -mr-2 flex min-h-11 min-w-11 cursor-pointer flex-col items-end justify-start gap-0.5 p-2 text-right transition-transform duration-100 ease-out active:scale-95 motion-reduce:transition-none"
       >
         <span className="relative inline-flex flex-col items-end gap-0.5 pl-3.5">
           <span

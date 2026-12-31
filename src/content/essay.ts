@@ -53,7 +53,7 @@ export const essay = {
     },
     {
       type: "p",
-      text: "The drawing on our front page is an ensō, a single brush circle drawn one character at a time, generated from a formula and a handful of parameters. It does not represent data and it is not trying to. It is there as a reminder of the standard: something made carefully, that holds still until you move it.",
+      text: "The drawing on our front page is a single brush ring, drawn as a bundle of silk threads, one character at a time, from a formula and a handful of parameters. It does not represent data and it is not trying to. It is there as a reminder of the standard: something made carefully, that holds still until you move it.",
     },
     {
       type: "p",

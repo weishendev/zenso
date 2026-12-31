@@ -1,7 +1,7 @@
 import ContactLink from "@/components/ContactLink";
-import ReadingProgress from "@/components/ReadingProgress";
 import EnsoCanvas from "@/components/EnsoCanvas";
 import EnsoMark from "@/components/EnsoMark";
+import ReadingProgress from "@/components/ReadingProgress";
 import ScrollFade from "@/components/ScrollFade";
 import SiteHeader from "@/components/SiteHeader";
 import { email, essay } from "@/content/essay";
@@ -12,14 +12,14 @@ export default function Home() {
     <>
       <ReadingProgress targetId="essay" />
       <main>
-        <div className="flex min-h-svh flex-col justify-between overflow-x-clip py-5 text-meta sm:py-7">
+        <div className="relative flex min-h-svh flex-col justify-between overflow-x-clip py-5 text-meta sm:py-7">
           <SiteHeader />
 
-          <ScrollFade className="flex grow items-center justify-center py-6">
-            <EnsoCanvas className="aspect-square w-full max-w-[clamp(17rem,60vh,29rem)] cursor-grab touch-pan-y select-none active:cursor-grabbing" />
+          <ScrollFade className="absolute inset-0">
+            <EnsoCanvas />
           </ScrollFade>
 
-          <div className="hero-enter flex items-end justify-between gap-4 px-gutter text-lede">
+          <div className="hero-enter relative z-10 flex items-end justify-between gap-4 px-gutter text-lede">
             <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-initial">
               <span className="flex items-center gap-2 font-serif text-[1.05em] leading-none">
                 <EnsoMark className="h-4 w-4 text-rope" />
