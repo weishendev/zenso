@@ -3,15 +3,15 @@
 import { useEffect, useRef } from "react";
 
 /**
- * A shaded ASCII ribbon folded into a 3D infinity loop.
+ * An ensō — a Zen brush circle — built as a shaded 3D ribbon in characters.
  *
- * - the centreline is a lemniscate; a band is swept around it with a
- *   calligraphic width (thick–thin) and a half twist, then lit from the
- *   upper left. Every sampled surface point becomes a glyph from an
- *   engraving-style ramp (`. : - = + * x # % @`) chosen by ink coverage, so
- *   highlights read as sparse dots and shadow as solid characters.
- * - per-cell z-buffer resolves the crossing; edges stipple out into dust
- * - gentle 3D sway when idle; drag to turn (yaw + roll) and it eases back
+ * - a single brush stroke sweeps ~330° of a slightly wobbly circle: blunt
+ *   start, heavy middle, thinning tail, dry-brush streaks (飛白) at the end
+ * - the stroke is a band swept along the curve (in-plane normal), lit from
+ *   the upper left: ridge profile → ink coverage → glyph ramp
+ *   (`. : - = + * x # % @`), so the spine is sparse and the rim solid
+ * - the ring sits on a tilted plane so it reads as 3D, sways slowly, and
+ *   can be dragged (yaw + roll, eases back)
  * - colour from CSS variables; pauses offscreen; one still frame on reduce
  */
 
@@ -20,16 +20,24 @@ const TIER_ALPHA = [0.62, 0.82, 1];
 const FOCAL = 7;
 const DIST = 9;
 
-const U = 420; // samples along the loop
+const U = 520; // samples along the stroke
 const V = 29; // samples across the ribbon
 const M = U * V;
+
+const A0 = -0.53; // stroke starts at lower-right, travels CCW
+const SPAN = Math.PI * 2 * 0.9; // leaves an open gap at the lower left (the ensō)
 
 // light, in camera space: upper-left, slightly in front
 const LX = -0.45;
 const LY = 0.78;
 const LZ = 0.44;
 
-export default function InfinityCanvas({ className = "" }: { className?: string }) {
+const smoothstep = (a: number, b: number, x: number) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+export default function EnsoCanvas({ className = "" }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -40,74 +48,65 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    // ---- geometry: ribbon around a lemniscate --------------------------------
+    // ---- geometry: a brush-stroke band around a wobbly circle ----------------
     const PX = new Float32Array(M);
     const PY = new Float32Array(M);
     const PZ = new Float32Array(M);
     const NX = new Float32Array(M);
     const NY = new Float32Array(M);
     const NZ = new Float32Array(M);
-    const AV = new Float32Array(M); // |v|: 0 centre → 1 edge
+    const AV = new Float32Array(M); // |v|: 0 spine → 1 edge
+    const SS = new Float32Array(M); // s: 0 start → 1 end of the stroke
+
+    const centre = (a: number): [number, number, number] => {
+      const r = 1 + 0.028 * Math.cos(2 * a + 0.7) + 0.018 * Math.sin(3 * a + 0.2);
+      return [r * Math.cos(a), r * Math.sin(a), 0.07 * Math.sin(2 * a + 0.3)];
+    };
 
     for (let vi = 0; vi < V; vi += 1) {
       const v = -1.35 + (2.7 * vi) / (V - 1);
       for (let ui = 0; ui < U; ui += 1) {
         const i = vi * U + ui;
-        const t = (ui / U) * Math.PI * 2;
+        const s = ui / (U - 1);
+        const a = A0 + s * SPAN;
 
-        // centreline: lemniscate of Bernoulli (rounder lobes than Gerono)
-        const ct = Math.cos(t);
-        const st = Math.sin(t);
-        const den = 1 + st * st;
-        const cx = ct / den;
-        const cy = (1.18 * st * ct) / den;
-        const cz = 0.26 * st;
-
-        // tangent by central difference
-        const e = 0.001;
-        const t1 = t - e;
-        const t2 = t + e;
-        const d1 = 1 + Math.sin(t1) * Math.sin(t1);
-        const d2 = 1 + Math.sin(t2) * Math.sin(t2);
-        let tx = Math.cos(t2) / d2 - Math.cos(t1) / d1;
-        let ty = (1.18 * Math.sin(t2) * Math.cos(t2)) / d2 - (1.18 * Math.sin(t1) * Math.cos(t1)) / d1;
-        let tz = 0.26 * Math.sin(t2) - 0.26 * Math.sin(t1);
+        const [cx, cy, cz] = centre(a);
+        const e = 0.002;
+        const [x1, y1, z1] = centre(a - e);
+        const [x2, y2, z2] = centre(a + e);
+        let tx = x2 - x1;
+        let ty = y2 - y1;
+        let tz = z2 - z1;
         const tl = Math.hypot(tx, ty, tz) || 1;
         tx /= tl;
         ty /= tl;
         tz /= tl;
 
-        // frame around the tangent: n1 = in-plane normal (band lies in the picture plane)
-        let n1x = ty;
-        let n1y = -tx;
-        const n1l = Math.hypot(n1x, n1y) || 1;
-        n1x /= n1l;
-        n1y /= n1l;
-        const n1z = 0;
-        const n2x = ty * n1z - tz * n1y;
-        const n2y = tz * n1x - tx * n1z;
-        const n2z = tx * n1y - ty * n1x;
+        // in-plane normal (the band lies in the picture plane before tilting)
+        let bx = ty;
+        let by = -tx;
+        const bl = Math.hypot(bx, by) || 1;
+        bx /= bl;
+        by /= bl;
+        const bz = 0;
 
-        // half twist along the loop + calligraphic width
-        const phi = 0.0;
-        const cp = Math.cos(phi);
-        const sp = Math.sin(phi);
-        const bx = n1x * cp + n2x * sp;
-        const by = n1y * cp + n2y * sp;
-        const bz = n1z * cp + n2z * sp;
-
-        const half = 0.17 * (0.56 + 0.44 * Math.cos(2 * t + 0.6));
+        // brush pressure: blunt start → heavy body → thinning tail
+        const rise = smoothstep(0.0, 0.16, s);
+        const fall = 1 - smoothstep(0.46, 1.0, s);
+        const press = (0.42 + 0.58 * rise) * (0.2 + 0.8 * Math.pow(fall, 1.15));
+        const half = 0.19 * press * (1 + 0.05 * Math.sin(s * 33.0 + 0.4));
 
         PX[i] = cx + bx * half * v;
         PY[i] = cy + by * half * v;
         PZ[i] = cz + bz * half * v;
 
-        // surface normal = t × b (unit, since t ⟂ b)
+        // surface normal = t × b
         NX[i] = ty * bz - tz * by;
         NY[i] = tz * bx - tx * bz;
         NZ[i] = tx * by - ty * bx;
 
         AV[i] = Math.abs(v);
+        SS[i] = s;
       }
     }
 
@@ -205,12 +204,12 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
 
-      cols = Math.min(150, Math.max(48, Math.round(w / 5.6)));
+      cols = Math.min(140, Math.max(48, Math.round(w / 5.8)));
       rows = Math.max(14, Math.round((cols * h * 0.6) / w));
       cellW = w / cols;
       cellH = h / rows;
 
-      unit = Math.min(w * 0.58, h * 1.0);
+      unit = Math.min(w, h) * 0.45;
       cx = w * 0.5;
       cy = h * 0.5;
 
@@ -238,17 +237,17 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
         yawU -= yawU * back;
         rollU -= rollU * back;
       }
-      const yaw = yawU + 0.55 * Math.sin(clock * 0.25);
-      const roll = rollU + 0.14 + 0.22 * Math.sin(clock * 0.17);
+      const yaw = yawU + 0.5 * Math.sin(clock * 0.22);
+      const roll = rollU + 0.58 + 0.16 * Math.sin(clock * 0.15);
 
       const cyaw = Math.cos(yaw);
       const syaw = Math.sin(yaw);
       const croll = Math.cos(roll);
       const sroll = Math.sin(roll);
 
-      // the light drifts a little, so a sheen travels along the ribbon
-      const ldx = LX + 0.22 * Math.sin(clock * 0.21);
-      const ldz = LZ + 0.16 * Math.cos(clock * 0.17);
+      // the light drifts a little, so a sheen travels along the stroke
+      const ldx = LX + 0.2 * Math.sin(clock * 0.21);
+      const ldz = LZ + 0.15 * Math.cos(clock * 0.17);
       const lln = Math.hypot(ldx, LY, ldz) || 1;
       const lx = ldx / lln;
       const ly = LY / lln;
@@ -280,23 +279,31 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
         const light = Math.abs(nx2 * lx + ny1 * ly + nz2 * lz);
         const spec = light * light * light * light * light * light * light * light;
         const av = AV[i];
+        const s = SS[i];
 
         let ch: number;
         let ti = inv < 0.772 ? 0 : inv < 0.798 ? 1 : 2;
 
         if (av > 1) {
-          // stippled feather just outside the ribbon edge
-          const keep = hash(i) < (1.3 - av) * 1.8;
+          // stippled feather just outside the stroke edge
+          const keep = hash(i) < (1.3 - av) * 1.6;
           ch = keep ? 0 : -1;
           if (keep) ti = 0;
         } else {
-          // brush-stroke profile: bright spine, shadowed edges, plus a little light
           const ridge = Math.sqrt(Math.max(0, 1 - av * av));
-          const cover = Math.max(
-            0,
-            Math.min(1, 1.02 - 0.94 * Math.pow(ridge, 0.85) - 0.2 * (light - 0.5) - 0.25 * spec * ridge),
-          );
-          ch = Math.min(RAMP.length - 1, Math.floor(cover * 9.5));
+          let cover = 0.86 - 0.26 * ridge - 0.18 * (light - 0.5) - 0.2 * spec * ridge;
+
+          // dry brush: as the stroke runs out of ink the bands of paper show through
+          const dry = 0.92 * smoothstep(0.42, 1.0, s) + 0.04;
+          const streak = 0.5 + 0.5 * Math.sin(av * 8.4 + 1.7 * Math.sin(s * 9.0) + s * 3.4);
+          if (streak < dry * (0.7 + 0.34 * (1 - ridge))) {
+            ch = -1;
+          } else {
+            // tail carries less ink overall
+            cover -= 0.16 * smoothstep(0.6, 1.0, s);
+            cover = Math.max(0, Math.min(1, cover));
+            ch = Math.min(RAMP.length - 1, Math.floor(cover * 9.5));
+          }
         }
 
         CHAR[i] = ch;
@@ -310,7 +317,7 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
         for (let ui = 0; ui < U; ui += 1) {
           const i = base + ui;
           if (CHAR[i] < 0) continue;
-          const j = base + (ui + 1 === U ? 0 : ui + 1);
+          const j = base + (ui + 1 === U ? base : ui + 1);
           const c0 = SX[i] / cellW;
           const r0 = SY[i] / cellH;
           const dc = SX[j] / cellW - c0;
@@ -422,8 +429,8 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
       const now = performance.now();
       const dt = Math.max(0.008, (now - lastMove) / 1000);
       lastMove = now;
-      yawU = Math.max(-1.25, Math.min(1.25, yawU + dx * 0.008));
-      rollU = Math.max(-1.3, Math.min(1.3, rollU + dy * 0.008));
+      yawU = Math.max(-1.2, Math.min(1.2, yawU + dx * 0.008));
+      rollU = Math.max(-1.1, Math.min(1.1, rollU + dy * 0.008));
       vYaw = 0.7 * vYaw + 0.3 * ((dx * 0.008) / dt);
       vRoll = 0.7 * vRoll + 0.3 * ((dy * 0.008) / dt);
       if (!running) renderFrame(0);
@@ -495,7 +502,7 @@ export default function InfinityCanvas({ className = "" }: { className?: string 
     <canvas
       ref={ref}
       role="img"
-      aria-label="A shaded blue ribbon folded into an infinity loop, drawn in characters and slowly turning in 3D. Drag to rotate it."
+      aria-label="An ensō, a single brush circle drawn in characters on a tilted plane, slowly turning in 3D. Drag to rotate it."
       className={`block ${className}`}
     />
   );

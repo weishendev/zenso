@@ -1,7 +1,7 @@
 import ContactLink from "@/components/ContactLink";
 import ReadingProgress from "@/components/ReadingProgress";
-import InfinityCanvas from "@/components/InfinityCanvas";
-import RopeMark from "@/components/RopeMark";
+import EnsoCanvas from "@/components/EnsoCanvas";
+import EnsoMark from "@/components/EnsoMark";
 import ScrollFade from "@/components/ScrollFade";
 import SiteHeader from "@/components/SiteHeader";
 import { email, essay } from "@/content/essay";
@@ -16,13 +16,13 @@ export default function Home() {
           <SiteHeader />
 
           <ScrollFade className="flex grow items-center justify-center py-6">
-            <InfinityCanvas className="aspect-[2/1] w-full max-w-[clamp(22rem,62vw,60rem)] cursor-grab touch-pan-y select-none active:cursor-grabbing" />
+            <EnsoCanvas className="aspect-square w-full max-w-[clamp(17rem,60vh,29rem)] cursor-grab touch-pan-y select-none active:cursor-grabbing" />
           </ScrollFade>
 
           <div className="hero-enter flex items-end justify-between gap-4 px-gutter text-lede">
             <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-initial">
               <span className="flex items-center gap-2 font-serif text-[1.05em] leading-none">
-                <RopeMark className="h-4 w-4 text-rope" />
+                <EnsoMark className="h-4 w-4 text-rope" />
                 Zenso
               </span>
               <p className="max-w-[30ch] text-muted sm:max-w-none">
@@ -63,7 +63,7 @@ export default function Home() {
           <span>Singapore</span>
           <span>{SITE.coords}</span>
         </div>
-        <RopeMark className="h-5 w-5 text-rope" />
+        <EnsoMark className="h-5 w-5 text-rope" />
         <div className="flex flex-col items-end gap-0.5 text-right">
           <a
             href={`mailto:${email}`}
