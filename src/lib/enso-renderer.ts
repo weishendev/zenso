@@ -264,7 +264,7 @@ export function createRing(
     const deskNow = stage.clientWidth > 580;
     if (!weave && deskNow !== bandDesk) {
       bandDesk = deskNow;
-      ({ paths, frames } = makeBand(deskNow ? 0.76 : 1)); // desktop: ribbon 24% slimmer
+      ({ paths, frames } = makeBand(deskNow ? 0.62 : 1)); // desktop: ribbon 38% slimmer
     }
     const ratio = min(quick ? 1.4 : 2.6, (quick ? 710 : 1580) / canvas.clientWidth);
     const W = Math.round(canvas.clientWidth * ratio),
@@ -566,10 +566,10 @@ export function createRing(
     const rows = [],
       center = [];
     const desk = scene.w > 580;
-    const slim = desk ? 0.7 : 1; // desktop: ribbon 30% thinner
+    const slim = desk ? 0.58 : 1; // desktop: ribbon 42% thinner
     const grow = desk ? 1.1 : 1; // desktop: digits 10% larger
-    // Lanes each side of the band: 7 on desktop → 15 rows, 5 on phones → 11 rows.
-    const k = desk ? 7 : 5;
+    // Lanes each side of the band: 5 → 11 rows (thinner ribbon, roomier digits).
+    const k = 5;
     const side = smooth((S - 0.73) / 0.27);
     for (let j = 0; j <= n; j++) {
       const a = frames[j],
