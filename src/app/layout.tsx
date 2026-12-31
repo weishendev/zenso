@@ -25,7 +25,7 @@ const newsreader = Newsreader({
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://weishendev.github.io/zenso";
-const description = "Bridging real world intelligence — Zenso sources, verifies and licenses real-world conversational data for AI.";
+const description = "Bridging real world intelligence — Zenso turns the world’s unrecorded work into data that AI can learn from.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
