@@ -15,8 +15,8 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "#0d0a1c",
-          color: "#f6e7cf",
+          background: "#0b0716",
+          color: "#f5f0ff",
           padding: "64px 76px",
         }}
       >
@@ -28,7 +28,7 @@ export default function OpenGraphImage() {
             fontFamily: "monospace",
             fontSize: 28,
             letterSpacing: 5,
-            color: "#ffc23d",
+            color: "#ff5cae",
           }}
         >
           ZENSO
@@ -37,7 +37,7 @@ export default function OpenGraphImage() {
           <div style={{ fontSize: 88, lineHeight: 1.02, letterSpacing: -2, maxWidth: 960 }}>
             Bridging real world intelligence
           </div>
-          <div style={{ fontFamily: "monospace", fontSize: 26, color: "#c5a9b8" }}>
+          <div style={{ fontFamily: "monospace", fontSize: 26, color: "#a398c6" }}>
             Singapore · zenso
           </div>
         </div>

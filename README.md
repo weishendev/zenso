@@ -1,8 +1,8 @@
 # Zenso
 
-One-page site for Zenso — a pixel-art Chinatown street at night (or day), a glowing binary ring in the sky, and an essay wall between two shophouse alley walls. Day/night follows the sun in Singapore.
+One-page site for Zenso — a pixel-art Singapore street (Chinatown shophouses, lantern strings, neon signboards) where a Merlion is assembled in six acts: raw data blocks form an ensō ring, the blocks become parts, the parts become blocks, a small robot sets them in place, the Merlion is complete — and the street trades data back out of the water and rebuilds it. Night (neon) and day (riso print) palettes; the essay sits under the scene.
 
-Stack: Next.js 16 (App Router) static export (`out/`) with the page itself kept as plain HTML/CSS/JS (`src/app/site.*`). No animation library, no external assets — the three pixel fonts (Signs, VT323, Jersey) are inlined as base64 in the CSS.
+Stack: Next.js 16 (App Router) static export (`out/`) with the page itself kept as plain HTML/CSS/JS (`src/app/site.*`). No animation library, no external assets — fonts (Geist, Instrument Serif, Newsreader) are embedded as base64 in the CSS.
 
 ## Commands
 
@@ -25,20 +25,20 @@ Live at **https://weishendev.github.io/zenso/** — GitHub Pages project site (`
 
 | File | What it is |
 |---|---|
-| `src/app/site.html` | The whole page markup: bar, `<symbol id="enso">`, hero (`#street` canvas, clock, Day/Night switch, `#ring`, `1`/`2` pickers, brand + Contact), essay `#essay` with `#wl`/`#wr` alley walls, `#market` strip, footer |
-| `src/app/site.css` | Palette tokens (`--bg/--panel/--ink/...` for night + `:root[data-theme=day]`), the three `@font-face` pixel fonts (base64 woff2), all layout & typography |
-| `src/app/site.js` | The scene: pixel buffer `sky()`/`towers()`/`house()`/`gate()`/`lantern()`/`sign()`, hero `build()`/`frame()` loop (rain, cars, folk, steam, wet-street mirror, lantern strings, sign flicker), `drawRing()` (dithered halo + `1` binary particles / `2` binary threads, 3D twisted band; click/←→/drag rotates 0°↔90°), `walls()`, `bullet()` lantern bullet, `market()` strip, theme + copy + reading-bar controls |
-| `src/app/site-theme.js` | Inline `<head>` script (pre-paint): `sunNow()` / `pickTheme()` → `html[data-theme]` (sun in Singapore; manual choice stored as `theme:sunState` and lapses when the sun state changes) |
+| `src/app/site.html` | The whole page markup: reading bar, hero (`#stage` with `#scene`/`#glow` canvases, hint, `#scenes` buttons `1`–`6`), header (Singapore clock, Day/Night switch), brand + Contact/copy, essay `#essay`, footer |
+| `src/app/site.css` | Compiled Tailwind v4 output for this page (utilities + inline base64 fonts), palette tokens for night (`:root[data-theme=night]`) and day, and the custom scene/typography rules |
+| `src/app/site.js` | "Pixel Merlion" engine: a 72×100-cell figure shaded into five tones and cut into parts/blocks; a seekable timeline `T` (ring → parts → blocks → robot → Merlion → trade → dissolve), the robot, market crowd + data-deals, the falling data stream, rain, lantern strings, wet-street mirror, neon power-on, night/day palettes, pointer/keyboard/drag controls, theme switch, clock, copy, reading bar |
+| `src/app/site-theme.js` | Inline `<head>` script (pre-paint): sets `html[data-theme=night]` |
 | `src/app/page.tsx` | Server component: renders `site.html` raw + `<SiteBoot>` |
-| `src/app/SiteBoot.tsx` | Client component: after hydration, appends `site.js` as a `<script>` so the scene boots (server HTML is hydrated untouched) |
-| `src/app/layout.tsx` | Metadata (title/OG/Twitter/canonical), `themeColor`, head theme script, tab-icon swap day↔night |
-| `src/app/opengraph-image.tsx` | OG image via `next/og` (dark `#0d0a1c` ground, gold ZENSO, cream line) |
-| `src/app/icon.svg`, `public/icon-night.svg` | Transparent stroke ring; `icon-night.svg` is swapped in when `data-theme=night` |
-| `src/app/not-found.tsx` | 404 in the same pixel type |
+| `src/app/SiteBoot.tsx` | Client component: after hydration, appends `site.js` as a `<script>` so the scene boots (server HTML is hydrated untouched; guarded so React StrictMode dev double-effects don't boot it twice) |
+| `src/app/layout.tsx` | Metadata (title/OG/Twitter/canonical), `themeColor`, head theme script, font CSS-variable classes on `<html>`, Tailwind classes on `<body>`, SVG favicon link |
+| `src/app/favicon-href.txt` | Data-URI pixel-logo favicon (12×12 SVG; dark-mode colours via `prefers-color-scheme`) |
+| `src/app/opengraph-image.tsx` | OG image via `next/og` (night ground `#0b0716`, pink ZENSO, lavender subline) |
+| `src/app/not-found.tsx` | 404 in the same type system |
 
 ## Notes
 
-- Palettes live in `PAL` in `site.js` (`day`/`night`: sky, buildings, neon, ring ramp, rain, reflections). CSS only mirrors the surface tokens.
-- Two ring designs: `1 · Binary particles` (rim dots, ranked fill, drifting `0`/`1`) and `2 · Binary threads` (rotating columns of `0`/`1` cells, 2.5px dither).
+- Six scenes: `1 Data` raw data blocks · `2 Parts` blocks become parts · `3 Blocks` parts gather into blocks · `4 Robot` the robot assembles · `5 Merlion` the finished figure · `6 Trade` people trade data and rebuild the Merlion. Scenes are seekable: drag the stage, use ←/→ or the numbered buttons; any floating part can be dragged home by hand; click a trader for a deal; click the water for ripples.
+- Palettes live in `NIGHT` / `DAY` in `site.js` (palette slots 1–49, +32 = wet reflection); CSS mirrors the surface tokens.
 - `hello@zenso.com` is a placeholder address.
 - `NEXT_PUBLIC_SITE_URL` overrides the default `https://weishendev.github.io/zenso` used for canonical/sitemap/OG URLs.
