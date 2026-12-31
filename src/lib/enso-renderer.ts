@@ -216,7 +216,7 @@ export function createRing(
           const tt = (((i / 5) % (n + 1)) / n) * tau;
           let dd = abs(tt - 1.19);
           if (dd > PI) dd = tau - dd;
-          d *= 1 - (1 - smooth(clamp((dd - 0.05) / 0.3))) * C ** 3;
+          d *= 1 - (1 - smooth(clamp((dd - 0.05) / 0.42))) * C ** 3;
         }
         if (k > 185) {
           const u = ((i / 5) % (n + 1)) / n;
@@ -385,7 +385,7 @@ export function createRing(
     const occlusion = 1 - smooth((-depth - 0.015) * 11) * (1 - exp(-front * 0.95));
     let gd = ((t - 1.19) % tau + tau) % tau;
     if (gd > PI) gd = tau - gd;
-    const gap = 1 - (1 - smooth(clamp((gd - 0.05) / 0.3))) * C ** 5;
+    const gap = 1 - (1 - smooth(clamp((gd - 0.05) / 0.42))) * C ** 5;
     return { x: X, y: Y, v: gap * occlusion * (0.72 + 0.28 * depth), ink: 1 - exp(-front - back) };
   }
   function stroke(a: Point, b: Point, color: string, alpha: number, width: number) {
