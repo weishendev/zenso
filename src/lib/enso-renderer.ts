@@ -24,7 +24,8 @@ const clamp = (x: number) => max(0, min(1, x));
 const smooth = (x: number) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 const { PI, sin, cos, abs, pow, exp, min, max, sqrt } = Math;
 const tau = 2 * PI;
-function makeBand() {
+function makeBand(band = 1) {
+  // `band` scales the ribbon's cross-section (desktop draws it slimmer).
   let seed = 2069;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const paths = [];
@@ -40,8 +41,8 @@ function makeBand() {
       0.22 * sin(t) -
       0.265 * sin(t) ** 3;
     const pinch = exp(12 * (cos(t - 1.19) - 1));
-    const width = 0.2 * (1 - 0.158 * cos(t) - 0.058 * cos(2 * t + 0.4) - 0.16 * pinch);
-    const thick = 0.071 * (1 - 0.94 * pinch);
+    const width = 0.2 * (1 - 0.158 * cos(t) - 0.058 * cos(2 * t + 0.4) - 0.16 * pinch) * band;
+    const thick = 0.071 * (1 - 0.94 * pinch) * band;
     frames.push({
       t,
       x: cos(t),
@@ -137,7 +138,8 @@ export function createRing(
   const weave = variant === 2;
   let options = presets[variant];
   const reduced = matchMedia("(prefers-reduced-motion:reduce)");
-  const { paths, n, frames } = makeBand();
+  let { paths, n, frames } = makeBand();
+  let bandDesk: boolean | null = null;
   const isNight = () => document.documentElement.dataset.theme === "night";
   type Scene = {
     w: number;
@@ -256,6 +258,11 @@ export function createRing(
   }
   function draw(angle: number, quick: boolean) {
     if (!canvas.clientWidth || !canvas.clientHeight) return;
+    const deskNow = stage.clientWidth > 580;
+    if (!weave && deskNow !== bandDesk) {
+      bandDesk = deskNow;
+      ({ paths, frames } = makeBand(deskNow ? 0.76 : 1)); // desktop: ribbon 24% slimmer
+    }
     const ratio = min(quick ? 1.4 : 2.6, (quick ? 710 : 1580) / canvas.clientWidth);
     const W = Math.round(canvas.clientWidth * ratio),
       H = Math.round(canvas.clientHeight * ratio);
@@ -556,7 +563,7 @@ export function createRing(
     const rows = [],
       center = [];
     const desk = scene.w > 580;
-    const slim = desk ? 0.85 : 1; // desktop: ribbon 15% thinner
+    const slim = desk ? 0.7 : 1; // desktop: ribbon 30% thinner
     const grow = desk ? 1.1 : 1; // desktop: digits 10% larger
     // Lanes each side of the band: 7 on desktop → 15 rows, 5 on phones → 11 rows.
     const k = desk ? 7 : 5;
