@@ -138,7 +138,10 @@ export function createRing(
   const weave = variant === 2;
   let options = presets[variant];
   const reduced = matchMedia("(prefers-reduced-motion:reduce)");
-  let { paths, n, frames } = makeBand();
+  const band0 = makeBand();
+  const n = band0.n;
+  let paths = band0.paths,
+    frames = band0.frames;
   let bandDesk: boolean | null = null;
   const isNight = () => document.documentElement.dataset.theme === "night";
   type Scene = {
