@@ -19,17 +19,17 @@ export default function Home() {
             <EnsoCanvas />
           </ScrollFade>
 
-          <div className="hero-enter relative z-10 flex items-end justify-between gap-4 px-gutter text-lede">
-            <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-initial">
-              <span className="flex items-center gap-2 font-serif text-[1.05em] leading-none">
-                <EnsoMark className="h-4 w-4 text-rope" />
+          <div className="hero-enter relative z-10 flex items-end justify-between gap-4 px-gutter">
+            <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-initial">
+              <span className="flex items-center gap-[0.36em] font-serif text-[clamp(1.625rem,1.35rem+0.9vw,2.125rem)] leading-[0.9] tracking-[-0.012em]">
+                <EnsoMark className="size-[1.02em] shrink-0" />
                 Zenso
               </span>
-              <p className="max-w-[30ch] text-muted sm:max-w-none">
+              <p className="max-w-[32ch] text-meta tracking-[0.01em] text-muted sm:max-w-none">
                 Quiet tools for people who think for a living.
               </p>
             </div>
-            <nav aria-label="Contact" className="-mb-3 flex items-center">
+            <nav aria-label="Contact" className="-mb-3 flex items-center text-lede">
               <ContactLink email={email} />
             </nav>
           </div>
@@ -63,7 +63,7 @@ export default function Home() {
           <span>Singapore</span>
           <span>{SITE.coords}</span>
         </div>
-        <EnsoMark className="h-5 w-5 text-rope" />
+        <EnsoMark className="h-6 w-6" />
         <div className="flex flex-col items-end gap-0.5 text-right">
           <a
             href={`mailto:${email}`}
